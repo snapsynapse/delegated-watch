@@ -1,4 +1,6 @@
 # Delegated.watch
+
+[![Project Status: WIP – Initial development is in progress, but there has not yet been a stable, usable release suitable for the public.](https://repostatus.org/badges/latest/wip.svg)](https://repostatus.org/#wip)
 A local-first record of the work you delegate to AI models, counted in tokens, that refuses to lower a committed number without a stated reason and is honest about what it cannot see.
 Tokens here are the units a language model consumes reading and writing text. Not cryptocurrency: there is no blockchain, no supply, no burning in that sense, and no token count is ever converted into money. Not to be confused with delegated.to, a different company.
 ![Dashboard rendering synthetic demonstration data](docs/screenshot.png)

@@ -1,4 +1,6 @@
 # Delegated.watch INTENT
+
+Project status: WIP (repostatus.org), as of 2026-12-10.
 ## What this is
 A local-first record of the work delegated to AI models, aggregated to one scrubbed row per day per source. Extractors and captures read provider logs and usage APIs read-only, emit receipt JSONL, and a deterministic importer merges them into a single normalized JSON file that a static page renders. Token counts are the unit; delegated work is the subject.
 ## Who it is for
