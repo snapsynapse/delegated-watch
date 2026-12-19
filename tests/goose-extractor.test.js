@@ -5,10 +5,20 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
+import { localModelSource } from "../scripts/lib/local-model-source.js";
 import { validateReceiptSchema } from "../scripts/lib/receipt-schema.js";
 
 const repo = resolve(import.meta.dirname, "..");
 const extractor = join(repo, "scripts", "extract-goose.js");
+
+test("shares canonical source mapping with the goose extractor", () => {
+  assert.equal(localModelSource("gemma4:31b-mlx"), "gemma_local");
+  assert.equal(localModelSource("qwen3.6:35b-mlx"), "qwen_local");
+  assert.equal(localModelSource("llama3.3"), "llama_local");
+  assert.equal(localModelSource("deepseek-r1"), "deepseek_local");
+  assert.equal(localModelSource("devstral-small-2:24b"), "devstral_local");
+  assert.equal(localModelSource("gpt-oss:20b"), "gpt_oss");
+});
 
 // Every database location the extractor could resolve points inside the
 // fixture, so the suite never reads the real goose history of whoever runs it.

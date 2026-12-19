@@ -103,6 +103,7 @@ const sourceLabels = {
   cursor: "Cursor",
   deepseek_api: "DeepSeek API",
   deepseek_local: "DeepSeek local",
+  devstral_local: "Devstral local",
   gemini: "Gemini",
   gemini_cli: "Gemini CLI",
   gemma_local: "Gemma local",

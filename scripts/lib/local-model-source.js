@@ -3,6 +3,7 @@ const MODEL_SOURCE_MAP = [
   [/^gemma/i, "gemma_local"],
   [/^llama/i, "llama_local"],
   [/^deepseek/i, "deepseek_local"],
+  [/^devstral/i, "devstral_local"],
   [/^gpt[-_]?oss/i, "gpt_oss"]
 ];
 

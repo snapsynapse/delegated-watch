@@ -10,6 +10,7 @@ const sourceLabels = {
   copilot_cli: "Copilot CLI",
   cursor: "Cursor",
   deepseek_api: "DeepSeek API",
+  devstral_local: "Devstral local",
   gemini_cli: "Gemini CLI",
   gemma_local: "Gemma local",
   groq_api: "Groq API",
