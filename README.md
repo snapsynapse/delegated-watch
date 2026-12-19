@@ -139,7 +139,7 @@ For any other source, write receipts to the contract in `DATA_CONTRACT.md` and r
 ## Roadmap
 What is planned, in priority order, and what has been decided against permanently, is in [ROADMAP.md](ROADMAP.md).
 ## Status
-0.6.1. Receipts without a request identity can gain a token breakdown when token and call counters match. Credential preflight and the usage extractors recognize additional provider-unreachable errors. This release includes the assistant-guide review copy. The importer holds back the week in progress by default, and personal records stay local unless their owner elects to publish them.
+0.6.2. Task-level guides in `guides/` cover each source family, the command reference, and reading a record. Devstral runs from Ollama and goose count under a labeled `devstral_local` source. The importer holds back the week in progress by default, and personal records stay local unless their owner elects to publish them.
 ## Contributing
 Ground rules, commit conventions, and what a change to a design invariant requires are in [CONTRIBUTING.md](CONTRIBUTING.md). Report a vulnerability privately as described in [SECURITY.md](SECURITY.md), not in a public issue.
 ## Attribution
