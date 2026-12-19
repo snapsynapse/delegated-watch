@@ -336,7 +336,9 @@
     "https://help.openai.com/",
     "https://learn.chatgpt.com/docs/",
     "https://developers.openai.com/api/",
-    "https://github.com/openai/codex/"
+    "https://github.com/openai/codex/",
+    "https://repostatus.org/badges/latest/wip.svg",
+    "https://repostatus.org/#wip"
   ],
   "reserved_identities": {
     "note": "Every identity in synthetic data and fixtures comes from this list. The verifier fails on any other origin, alias, or username in public/data or fixtures.",
@@ -421,7 +423,7 @@
     "guides/README.md": "c904ee363a71d96ba7ca22804f6c7683e34f3c9e6b1c4bf6204c3fdfc102b935",
     "imgs/og.png": "4a24c0f9936a994ed61a0bf0af483f356d1bfbeaab106a98623cd87c6032e836",
     "imgs/social-preview.png": "a5ab1c647b068c58d20cf4cbdf6c2e95131633b1ebb8ffd42b41d54045c99b8c",
-    "INTENT.md": "a3dee68f59035523b71a9a7bd2f342342cc1a5c6c259e948f37e6aa2ead56c22",
+    "INTENT.md": "c7f0ec96a2defbcd36a28a6f36172a2e1ac1adaae742ba96a0c6240697b72039",
     "LICENSE": "da18c017e982945dadff968bd4c86a2c574a28e41d9d3244b7609154ff7a179d",
     "package-lock.json": "63a2ebda880899b42a5a9755f956214ee96e1366c7b7392675419e770f00dde4",
     "package.json": "3c602318424bd21573f215a2289596c6afb07a22298af4481f65f70fc1b448d2",
@@ -429,7 +431,7 @@
     "public/data/daily-burn-detail.csv": "502ba5e9a125a9bc1d557f135fce2f8ccac18f02226c048d6bd426f195793af2",
     "public/data/daily-burn.csv": "f6afcbc9658749af7daeec106d4223c5f44ef53d842bf9e55e155fdf14e6549f",
     "public/data/daily-burn.json": "9e98805ac8bd237cbe87c2d59ffa319259e885ffb7935d99e480e75397614470",
-    "README.md": "fe3491cb42bf44ac7fd50d3ea77a1c06ba14ad1249366ab995239f67f12ee190",
+    "README.md": "5cd5519370b0d2e1b078321d1391a9a5ed497458ef3646afbf234d68c519b2b6",
     "RELEASE_CHECKLIST.md": "dc9bd3e20b24e7e4f6774a789c9a1e260210eeb10dd8ca124584ee0755f22c82",
     "ROADMAP.md": "5191842b4243e738fd314421c98070d48e300f5fb1826299cabb26eb4415b285",
     "scripts/apply-source-entry-exclusions.js": "e95a844ce533ef1538cd15df2b236fe512ebfae1e53add5211dc5a74394e76f6",
