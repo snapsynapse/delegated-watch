@@ -17,6 +17,11 @@ npm run eval:code
 npm run eval:dashboard
 npm run eval:served
 ```
+## Accepting a Dependabot update
+Dependabot pull requests fail `verify:candidate`, by design: `config/public-candidate.json` pins the hash of every workflow file, and Dependabot cannot update a pin. A person reviews the update and carries it on a branch of their own:
+- Confirm that the new commit is the one the release tag names in the action's own repository, and read the changes between the two versions.
+- Make the same edit on a new branch, run `node scripts/verify-public-candidate.js --self --pin`, and open a pull request with both files. Dependabot closes its own once `main` has the update.
+Never remove a workflow from the inventory to make an update pass.
 ## Proposing an extractor
 This release ships `extract:claude-code`, `extract:codex`, `extract:goose`, `extract:vscode-agents`, `extract:claude-api`, `extract:openai-api`, `estimate:claude-chat`, `estimate:chatgpt`, `perplexity:capture`, `typesafe:capture`, and `ollama:capture`; the other tested extractors listed in `SURFACES.md` are being ported. An extractor, new or ported, for a provider, a chat surface, or an IDE extension needs, at minimum:
 - Conformance to the receipt contract in `DATA_CONTRACT.md`, including `schema_version: 2` and a dedupe key documented in its "Dedupe keys" table.

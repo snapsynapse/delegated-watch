@@ -1404,7 +1404,12 @@ test("without a key, each extractor skips cleanly and asks nothing of the provid
 // ordinary failure (exit 1). fetch is stubbed before the extractor loads.
 const stubbedFetch = async (cwd, code) => {
   const path = join(cwd, "fetch-stub.mjs");
-  await writeFile(path, `globalThis.fetch = async () => { const e = new TypeError("fetch failed"); e.cause = { code: ${JSON.stringify(code)} }; throw e; };\n`);
+  // The code is data the stub reads, never source text built from a value.
+  await writeFile(join(cwd, "fetch-stub.json"), JSON.stringify({ code }));
+  await writeFile(path, `import { readFileSync } from "node:fs";
+const cause = JSON.parse(readFileSync(new URL("./fetch-stub.json", import.meta.url), "utf8"));
+globalThis.fetch = async () => { throw Object.assign(new TypeError("fetch failed"), { cause }); };
+`);
   return ["--import", path];
 };
 

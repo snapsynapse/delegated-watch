@@ -88,7 +88,7 @@ test("renderer identity: nav, footer, and ld+json come from publication.identity
   assert.ok(externalHrefs.length > 0);
   assert.ok(externalHrefs.every((href) => href.startsWith("https://example.org/")), externalHrefs.join(", "));
   const structuredUrls = JSON.stringify(structuredData).match(/https?:\/\/[^"\\]+/g) ?? [];
-  assert.ok(structuredUrls.every((url) => url.startsWith("https://example.org/") || url.startsWith("https://schema.org")), structuredUrls.join(", "));
+  assert.ok(structuredUrls.every((url) => url.startsWith("https://example.org/") || url === "https://schema.org" || url.startsWith("https://schema.org/")), structuredUrls.join(", "));
 });
 
 test("renderer identity: publication null renders no personal blocks and the default eyebrow", async () => {
