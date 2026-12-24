@@ -21,6 +21,7 @@ All notable changes to this project are documented here. Format follows [Keep a 
 - `SECURITY.md` supports the latest release. It had named 0.3.x, three minor releases behind.
 - CodeQL analyzes the scripts and workflows, Dependabot proposes updates to the pinned Actions, and checkouts no longer leave the job's token in the working tree.
 - `eval:code` fails when a script writes a file outside `scripts/lib/private-file.js` without a stated reason, or imports a network module outside `scripts/lib/relay-request.js`. It found one: the import lock, which holds the hostname, is now created 0600.
+- A test loads both built pages in headless Chrome and fails on a policy violation, a script error, an empty chart, or a request to another host, then confirms an injected script and a connection are blocked. It is skipped without Chrome, except in CI, where that is a failure.
 ### Fixed
 - The Perplexity capture reads Agent API responses (`input_tokens`, `output_tokens`, `created_at`), which the hook had refused, and the relay posts a body with `input` to `/v1/agent`. It had posted everything to `/chat/completions`, which Perplexity retired on 2026-09-27.
 ### Added
