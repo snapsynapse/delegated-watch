@@ -28,6 +28,7 @@ import { request as httpsRequest } from "node:https";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { accountAlias, machineAlias } from "./lib/openai-integrity.js";
+import { HOOK_AUTHORITY, reviewHookCaptures, writeHookReceipts } from "./lib/hook-capture.js";
 import { localOrigin } from "./lib/origin.js";
 import { parseJsonWithNumberText, providerReportedCost } from "./lib/provider-cost.js";
 import { dayOf, timezone } from "./lib/profile.js";
@@ -146,7 +147,8 @@ const buildReceipt = async ({ id, model, usage, cost, captureMethod, createdAt }
     // The response id is Perplexity's own request identifier, so a receipt
     // written twice for one call collapses instead of doubling.
     snapshot_key: `perplexity:${id}`,
-    authority: "provider",
+    // Only the relay read the provider's response itself.
+    authority: captureMethod === "native_api_capture" ? "provider" : HOOK_AUTHORITY,
     models: [model],
     correlation_keys: [hashCorrelationKey(id)],
     provenance: `Perplexity chat/completions usage counters: ${detail.join(", ")}`,
@@ -167,6 +169,15 @@ const writeReceipts = async (receipts) => {
   );
 };
 
+// The response's own time where it states a usable one, else the clock. A
+// number too large to be a date is still a stated time, and not a recent one.
+const createdAtOf = (created) => {
+  if (!Number.isInteger(created)) return { createdAt: new Date().toISOString(), statedTime: false };
+  const stated = new Date(created * 1000);
+  if (Number.isNaN(stated.getTime())) throw new Error("response `created` is not a usable timestamp");
+  return { createdAt: stated.toISOString(), statedTime: true };
+};
+
 // A completion response, wherever it appears. Returns null when the object is
 // not one, and throws when it is one whose counters cannot be trusted.
 const captureFrom = (value, where, numberText = () => null) => {
@@ -180,9 +191,7 @@ const captureFrom = (value, where, numberText = () => null) => {
     model: typeof value.model === "string" && value.model.trim() ? value.model : "unknown",
     usage,
     cost: costOf(value.usage, numberText),
-    createdAt: Number.isInteger(value.created)
-      ? new Date(value.created * 1000).toISOString()
-      : new Date().toISOString()
+    ...createdAtOf(value.created)
   };
 };
 
@@ -283,11 +292,11 @@ if (hookMode) {
   }
 
   try {
-    const receipts = [];
-    for (const capture of captures) {
-      receipts.push(await buildReceipt({ ...capture, captureMethod: "tool_result_capture" }));
+    const items = [];
+    for (const { held, ...capture } of reviewHookCaptures(captures)) {
+      items.push({ held, receipt: await buildReceipt({ ...capture, captureMethod: "tool_result_capture" }) });
     }
-    await writeReceipts(receipts);
+    await writeHookReceipts(receiptFile, items, "Perplexity capture");
   } catch (error) {
     // Loud enough to see, quiet enough not to fail the command that triggered it.
     console.error(`Perplexity capture: ${error.message}`);

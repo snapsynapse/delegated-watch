@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
+import "./support/isolated-identity.mjs";
 import { localModelSource } from "../scripts/lib/local-model-source.js";
 import { validateReceiptSchema } from "../scripts/lib/receipt-schema.js";
 

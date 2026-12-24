@@ -22,6 +22,8 @@
 //   3  a provider was unreachable; nothing is known about the key
 //  64  usage
 
+import { keyedFetch } from "./lib/keyed-fetch.js";
+
 const ANTHROPIC_API =
   process.env.ANTHROPIC_API_BASE_URL || "https://api.anthropic.com/v1/organizations/usage_report/messages";
 const OPENAI_API_ROOT = process.env.OPENAI_API_BASE_URL || "https://api.openai.com/v1/organization/usage";
@@ -98,7 +100,7 @@ const checkProvider = async ({ name, variable, request }) => {
   const [url, options] = request(key);
   let response;
   try {
-    response = await fetch(url, { ...options, signal: AbortSignal.timeout(30000) });
+    response = await keyedFetch(url, { ...options, signal: AbortSignal.timeout(30000) });
   } catch (error) {
     const code = error.name === "TimeoutError" ? "timeout" : error.cause?.code;
     if (code === "timeout" || UNREACHABLE_CODES.has(code)) {

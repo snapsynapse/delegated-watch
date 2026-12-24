@@ -3,6 +3,8 @@ import { execFileSync } from "node:child_process";
 import { lstat, readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { privateTextFindings, receiptPrivacyFindings } from "./lib/receipt-privacy.js";
+import { hostDerivedIdentity, readLocalIdentity } from "./lib/local-identity.js";
+import { profile } from "./lib/profile.js";
 import { recordPaths } from "./lib/record-paths.js";
 
 let failures = 0;
@@ -10,6 +12,21 @@ let count = 0;
 const fail = (where, rules) => {
   failures += rules.length;
   for (const rule of rules) console.error(`${where}: ${rule}`);
+};
+// A label that names this machine, unless someone chose or kept it on purpose:
+// configured in config/profile.json, or kept in config/identity.json because
+// the evidence already used it. Kept labels are counted and reported.
+const hostDerived = hostDerivedIdentity();
+const identity = readLocalIdentity();
+const configured = await profile();
+let kept = 0;
+const labelFindings = (field, value) => {
+  if (value !== hostDerived[field] || configured[field] === value) return [];
+  if (identity?.[field] === value) {
+    kept += 1;
+    return [];
+  }
+  return [`${field}: derived from this machine's hostname`];
 };
 // NUL separators preserve filenames without interpreting them as lines.
 const tracked = execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" }).split("\0").filter(Boolean);
@@ -19,6 +36,12 @@ const rows = JSON.parse(await readFile(recordPaths().dataset, "utf8"));
 for (const [index, row] of rows.entries()) {
   const rules = privateTextFindings(row.evidence);
   if (typeof row.evidence === "string" && row.evidence.length > 180) rules.push("evidence exceeds 180 characters");
+  for (const entry of Object.values(row.sources ?? {})) {
+    // Field positions only: the origin itself is never printed.
+    for (const origin of Object.keys(entry?.by_origin ?? {})) {
+      rules.push(...privateTextFindings(origin).map((rule) => `by_origin: ${rule}`), ...labelFindings("origin", origin));
+    }
+  }
   fail(`daily row ${index + 1}`, rules);
 }
 for (const dir of ["scratch/receipts", "receipts"]) {
@@ -44,9 +67,14 @@ for (const dir of ["scratch/receipts", "receipts"]) {
         fail(`receipt ${count}`, ["malformed JSON; privacy unknown"]);
         continue;
       }
-      fail(`receipt ${count}`, receiptPrivacyFindings(receipt));
+      fail(`receipt ${count}`, [
+        ...receiptPrivacyFindings(receipt),
+        ...labelFindings("origin", receipt?.origin),
+        ...labelFindings("machine_alias", receipt?.machine_alias)
+      ]);
     }
   }
 }
 console.log(`Receipt privacy: ${rows.length} daily labels, ${count} receipts, ${failures} findings. Pattern checks do not certify semantic anonymity.`);
+if (kept) console.log(`${kept} label(s) derived from this machine's hostname are kept for continuity; see PRIVACY.md before sharing this record.`);
 if (failures) process.exitCode = 1;

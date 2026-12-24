@@ -2,6 +2,15 @@
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 `INTENT.md` carries the decision log: why choices were made. This file records what changed.
 ## [Unreleased]
+### Security
+- Default origin and machine aliases are random instead of derived. They had been the hostname and username, and a hash of the hostname, while `PRIVACY.md` said a label is never read from the system. The first run now generates labels and saves them in `config/identity.json`, which git ignores. A checkout whose receipts or record already use the old labels keeps them, so its store is not counted twice, and says so once.
+- `npm run privacy:receipts` checks the origin labels in each daily row's `by_origin`, and fails on an origin or machine alias derived from this machine's hostname that was neither configured nor kept.
+- The Perplexity and TypeSafe hook records `tool` authority, not `provider`, because it reads text a command printed. It holds a call, or one command's calls together, above 2,000,000 tokens (a limit), and a Perplexity response dated outside the last 24 hours, in a `.held` file the importer never reads. Before, any command that mentioned the provider's host could print a backdated response of any size, and the no-decrease rule then defended the false figure. The importer reports how many receipts are held.
+- When one call is captured by both the relay and the hook, the relay's `provider` receipt stands whatever the order or the hook's count.
+- `config/record.json` accepts a record directory only if git ignores every file the record would hold, judged by where the files would land. A differently cased name such as `Docs/mine`, a symlink into `docs/`, and any unignored directory were accepted before. If yours is now refused, add it to `.gitignore` or `.git/info/exclude`.
+- Requests that carry an admin key refuse redirects. `fetch` drops `Authorization` when a redirect leaves the origin but forwards `x-api-key`, so a redirected Anthropic read handed the key to the other host, and `check:credentials` reported the key as accepted.
+### Added
+- `TOKEN_DASHBOARD_IDENTITY_FILE` lets several checkouts on one machine share one set of labels.
 ## [0.6.2] - 2026-12-18
 ### Added
 - Add `guides/`, task-level how-to pages for each source family (local agent transcripts, local and OpenAI-compatible captures, organization usage reports, consumer chat exports, Perplexity and TypeSafe capture), a command reference, and a "Reading your record" page on the synthetic dataset. `tests/reading-your-record.test.js` recomputes that page's figures from the shipped dataset.

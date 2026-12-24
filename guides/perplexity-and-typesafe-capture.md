@@ -14,8 +14,13 @@ Literal
 npm run install:perplexity-hook -- --check
 ```
 The hook keeps the counters and never the query or answer. It can only capture what a command printed, so a command that prints just the answer text discards the usage object first. Print the raw response, or at least its `id`, `model`, `created`, and `usage` fields.
+### What the hook will not import by itself
+The hook reads whatever a command printed, and any command that mentions the provider's host can print anything, including a saved response or a page someone else wrote. So its receipts carry `tool` authority, not `provider`, and it holds a receipt for review instead of recording it when:
+- One call, or all the calls from one command together, report more than 2,000,000 tokens (a limit in the code, not a provider figure).
+- A Perplexity response states a `created` time more than 24 hours old or more than 10 minutes ahead.
+A held receipt goes to `scratch/receipts/perplexity-api.jsonl.held` or `scratch/receipts/typesafe-api.jsonl.held`. The importer never reads those files, and says on every run how many receipts are waiting. To accept one you recognise, move its line to the file of the same name without `.held`. To reject it, delete the line. Check before accepting: once an exact figure is imported, lowering it takes an explicit correction.
 ## From a script
-For scripted calls outside Claude Code, relay a request body through the capture, which returns the response unchanged. The request body is read from standard input, here a file named `request.json` in the current directory.
+For scripted calls outside Claude Code, relay a request body through the capture, which returns the response unchanged. The relay reads the response from the provider itself, so its receipts carry `provider` authority. The request body is read from standard input, here a file named `request.json` in the current directory.
 Literal
 ```bash
 npm run perplexity:capture < request.json

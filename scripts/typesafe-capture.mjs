@@ -44,6 +44,7 @@ import { request as httpsRequest } from "node:https";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { accountAlias, machineAlias } from "./lib/openai-integrity.js";
+import { HOOK_AUTHORITY, reviewHookCaptures, writeHookReceipts } from "./lib/hook-capture.js";
 import { localOrigin } from "./lib/origin.js";
 import { dayOf, timezone } from "./lib/profile.js";
 import {
@@ -137,7 +138,8 @@ const buildReceipt = async ({ digest, model, usage, questions, captureMethod, cr
     origin,
     interval: { start: date, end: date },
     snapshot_key: `typesafe:${digest}`,
-    authority: "provider",
+    // Only the relay read the provider's response itself.
+    authority: captureMethod === "native_api_capture" ? "provider" : HOOK_AUTHORITY,
     models: [model],
     correlation_keys: [hashCorrelationKey(digest)],
     provenance: `TypeSafe System One usage counters: ${detail.join(", ")}`
@@ -274,11 +276,11 @@ if (hookMode) {
   }
 
   try {
-    const receipts = [];
-    for (const capture of captures) {
-      receipts.push(await buildReceipt({ ...capture, captureMethod: "tool_result_capture" }));
+    const items = [];
+    for (const { held, ...capture } of reviewHookCaptures(captures)) {
+      items.push({ held, receipt: await buildReceipt({ ...capture, captureMethod: "tool_result_capture" }) });
     }
-    await writeReceipts(receipts);
+    await writeHookReceipts(receiptFile, items, "TypeSafe capture");
   } catch (error) {
     // Loud enough to see, quiet enough not to fail the command that triggered it.
     console.error(`TypeSafe capture: ${error.message}`);

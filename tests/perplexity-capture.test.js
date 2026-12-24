@@ -4,6 +4,8 @@ import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
+import "./support/isolated-identity.mjs";
+import { heldFileFor, MAX_HOOK_TOKENS } from "../scripts/lib/hook-capture.js";
 import { reconcileReceipts } from "../scripts/lib/receipt-schema.js";
 
 const repo = resolve(import.meta.dirname, "..");
@@ -44,7 +46,7 @@ const completion = (id, usage, model = "sonar-pro") => ({
   id,
   model,
   object: "chat.completion",
-  created: 1785190700,
+  created: Math.floor(Date.now() / 1000),
   choices: [{ message: { content: "synthetic answer body" } }],
   citations: ["https://example.com/synthetic"],
   usage
@@ -113,7 +115,8 @@ test("captures exact counters and records neither prompt nor answer", async () =
   assert.equal(receipt.tokens, 2919);
   assert.equal(receipt.calls, 1);
   assert.equal(receipt.fidelity, "exact");
-  assert.equal(receipt.authority, "provider");
+  // Read from printed text, not from the provider.
+  assert.equal(receipt.authority, "tool");
   assert.equal(receipt.surface, "api");
   assert.equal(receipt.capture_method, "tool_result_capture");
   assert.equal(receipt.snapshot_key, "perplexity:id-exact");
@@ -175,6 +178,7 @@ test("relay mode records the provider's cost text as well", async () => {
   assert.equal(result.stdout, body);
   const [receipt] = await receiptsIn(receiptFile);
   assert.equal(receipt.capture_method, "native_api_capture");
+  assert.equal(receipt.authority, "provider");
   assert.equal(receipt.tokens, 15);
   assert.equal(receipt.provider_reported_cost.amount, "0.0025000");
 });
@@ -331,4 +335,75 @@ test("malformed hook envelopes use a fixed content-free diagnostic", async () =>
   assert.equal(result.stderr, "Perplexity capture: hook envelope was not valid JSON.\n");
   assert.doesNotMatch(result.stderr, /private-marker/);
   assert.deepEqual(await receiptsIn(receiptFile), []);
+});
+
+const DAY = 24 * 60 * 60;
+const counters = (tokens) => ({ prompt_tokens: 0, completion_tokens: tokens, total_tokens: tokens });
+
+test("a forged backdated response is held for review, never written as importable evidence", async () => {
+  const receiptFile = await scratch();
+  // Any command that names the host can print this; no request was made.
+  const result = await runHook({
+    receiptFile,
+    envelope: {
+      tool_input: { command: "cat notes.txt # api.perplexity.ai" },
+      tool_response: JSON.stringify({ ...completion("id-forged", counters(9_000_000_000_001)), created: 1735992000 })
+    }
+  });
+  assert.equal(result.status, 0);
+  assert.match(result.stderr, /held for review, not importable/);
+  assert.deepEqual(await receiptsIn(receiptFile), []);
+  const [held] = await receiptsIn(heldFileFor(receiptFile));
+  assert.equal(held.authority, "tool");
+  assert.equal(held.snapshot_key, "perplexity:id-forged");
+  assert.doesNotMatch(heldFileFor(receiptFile), /\.jsonl$/, "outside the importer's *.jsonl reach");
+});
+
+test("the hook holds a stated time that is not recent, and only that call", async () => {
+  const now = Math.floor(Date.now() / 1000);
+  for (const [created, importable] of [[now - 60, true], [now - DAY + 600, true], [now - DAY - 600, false], [now + 3600, false]]) {
+    const receiptFile = await scratch();
+    const result = await runHook({
+      receiptFile,
+      envelope: curl([
+        JSON.stringify({ ...completion("id-dated", counters(10)), created }),
+        JSON.stringify(completion("id-now", counters(20)))
+      ].join("\n"))
+    });
+    assert.equal(result.status, 0);
+    const keys = (await receiptsIn(receiptFile)).map((receipt) => receipt.snapshot_key);
+    assert.deepEqual(keys, importable ? ["perplexity:id-dated", "perplexity:id-now"] : ["perplexity:id-now"], String(created - now));
+    assert.equal((await receiptsIn(heldFileFor(receiptFile))).length, importable ? 0 : 1);
+  }
+});
+
+test("the hook holds a call over the token limit, and calls that pass it together", async () => {
+  const half = MAX_HOOK_TOKENS / 2;
+  for (const [sizes, written, held] of [
+    [[MAX_HOOK_TOKENS], 1, 0],
+    [[MAX_HOOK_TOKENS + 1, 5], 1, 1],
+    [[half, half], 2, 0],
+    [[half, half, 1], 0, 3]
+  ]) {
+    const receiptFile = await scratch();
+    await runHook({
+      receiptFile,
+      envelope: curl(sizes.map((size, index) => JSON.stringify(completion(`id-size-${index}`, counters(size)))).join("\n"))
+    });
+    assert.equal((await receiptsIn(receiptFile)).length, written, JSON.stringify(sizes));
+    assert.equal((await receiptsIn(heldFileFor(receiptFile))).length, held, JSON.stringify(sizes));
+  }
+});
+
+test("printed text can neither raise nor relabel a call the relay read from the provider", async () => {
+  const receiptFile = await scratch();
+  assert.equal((await runRelay(receiptFile, JSON.stringify(completion("id-both", counters(100))))).status, 0);
+  await runHook({ receiptFile, envelope: curl(JSON.stringify(completion("id-both", counters(5000)))) });
+  const [relay, hook] = await receiptsIn(receiptFile);
+  assert.deepEqual([relay.authority, hook.authority], ["provider", "tool"]);
+  for (const order of [[relay, hook], [hook, relay]]) {
+    const { receipts, errors } = reconcileReceipts(order);
+    assert.deepEqual(errors, []);
+    assert.deepEqual(receipts.map(({ tokens, authority }) => [tokens, authority]), [[100, "provider"]]);
+  }
 });

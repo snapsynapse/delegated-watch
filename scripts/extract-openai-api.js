@@ -33,6 +33,7 @@
 // an API key, or an editor extension or agent using the same organization's
 // key) overlaps it and would be counted twice.
 
+import { keyedFetch } from "./lib/keyed-fetch.js";
 import {
   accountAlias,
   atomicWriteText
@@ -336,7 +337,7 @@ for (const endpoint of ENDPOINTS) {
 
     let response;
     try {
-      response = await fetch(url, {
+      response = await keyedFetch(url, {
         headers: {
           Authorization: `Bearer ${adminKey}`,
           "Content-Type": "application/json"
@@ -419,7 +420,7 @@ const fetchCosts = async () => {
     url.searchParams.set("bucket_width", "1d");
     url.searchParams.set("limit", "31");
     if (page) url.searchParams.set("page", page);
-    const response = await fetch(url, {
+    const response = await keyedFetch(url, {
       headers: { Authorization: `Bearer ${adminKey}`, "Content-Type": "application/json" }
     }).catch((error) => {
       throw new Error(`request failed: ${error.cause?.code ?? error.name}`);

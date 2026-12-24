@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import {
   mkdir,
   rename,
@@ -6,7 +5,7 @@ import {
   writeFile
 } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
-import { hostname } from "node:os";
+import { localIdentity } from "./local-identity.js";
 import { acquireProcessLease } from "./process-lease.js";
 
 export const OPENAI_SOURCES = new Set(["codex", "chatgpt", "openai_api"]);
@@ -23,8 +22,7 @@ export const machineAlias = () => {
   if (process.env.TOKEN_DASHBOARD_MACHINE_ALIAS) {
     return safeAlias(process.env.TOKEN_DASHBOARD_MACHINE_ALIAS, "machine");
   }
-  const digest = createHash("sha256").update(hostname()).digest("hex").slice(0, 10);
-  return `machine-${digest}`;
+  return localIdentity().machine_alias;
 };
 
 export const accountAlias = (provider = "openai") =>

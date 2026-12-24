@@ -344,6 +344,20 @@ export function reconcileReceipts(input) {
       errors.push(`${key} conflicts between ${existing._where} and ${receipt._where}`);
       continue;
     }
+    // One call can be read twice under different authority: by the relay from
+    // the provider, and by the hook from printed text. The stronger reading
+    // stands whole, whichever came first, so text a command printed can neither
+    // raise a provider's counter nor replace its label.
+    const existingRank = authorityRankOf(existing);
+    const incomingRank = authorityRankOf(receipt);
+    if (
+      existingRank && incomingRank && existingRank !== incomingRank &&
+      (existing.correlation_keys ?? []).length &&
+      JSON.stringify(existing.correlation_keys) === JSON.stringify(receipt.correlation_keys)
+    ) {
+      if (incomingRank > existingRank) bySnapshot.set(key, receipt);
+      continue;
+    }
     if (dominates(receipt, existing)) {
       if ((existing.correlation_keys ?? []).some((key) => !(receipt.correlation_keys ?? []).includes(key))) {
         errors.push(`${key} newer snapshot omits previously observed request identities`);

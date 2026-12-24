@@ -32,6 +32,7 @@
 // overlaps it, which is what the reconciliation step exists to decide.
 
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { keyedFetch } from "./lib/keyed-fetch.js";
 import { accountAlias } from "./lib/openai-integrity.js";
 import { providerReportedCost } from "./lib/provider-cost.js";
 import { RECEIPT_SCHEMA_VERSION, validateReceiptSchema } from "./lib/receipt-schema.js";
@@ -170,7 +171,7 @@ do {
   let response;
   for (let attempt = 0; ; attempt += 1) {
     try {
-      response = await fetch(url, {
+      response = await keyedFetch(url, {
         headers: {
           "x-api-key": adminKey,
           "anthropic-version": "2023-06-01"
@@ -293,7 +294,7 @@ const fetchCostReport = async () => {
     url.searchParams.set("limit", "31");
     if (costPage) url.searchParams.set("page", costPage);
     if (pace > 0) await new Promise((resolve) => setTimeout(resolve, pace));
-    const response = await fetch(url, {
+    const response = await keyedFetch(url, {
       headers: { "x-api-key": adminKey, "anthropic-version": "2023-06-01" }
     }).catch((error) => {
       throw new Error(`request failed: ${error.cause?.code ?? error.name}`);

@@ -11,27 +11,19 @@
 // so those receipts carry an account origin instead and must never be attributed
 // to whichever machine happened to run the fetch.
 
-import { hostname, userInfo } from "node:os";
+import { localIdentity, slug } from "./local-identity.js";
 import { profile } from "./profile.js";
 
 const ORIGIN_PATTERN = /^[a-z0-9][a-z0-9._/-]*$/;
 
-const slug = (value) =>
-  String(value)
-    .normalize("NFKD")
-    .replace(/[‘’'']/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-
-// A machine-local store: this device, this profile.
+// A machine-local store: this device, this profile. The label is the caller's,
+// else the one configured in config/profile.json, else a random one generated
+// once for this checkout. It is never read from the system.
 export async function localOrigin(override) {
   if (override) return assertOrigin(override);
   const configured = (await profile()).origin;
   if (configured) return assertOrigin(configured);
-  const host = slug(hostname().replace(/\.local$/i, ""));
-  const user = slug(userInfo().username);
-  return `${host}/${user}`;
+  return assertOrigin(localIdentity().origin);
 }
 
 // An account-scoped source, reported by the provider rather than observed on a

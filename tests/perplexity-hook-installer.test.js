@@ -115,7 +115,7 @@ test("the hook sends each API's output to its own capture and ignores everything
   const runHook = (input) => spawnSync("sh", [hook], { input, encoding: "utf8" });
 
   assert.equal(runHook(envelope("api.perplexity.ai", {
-    id: "p-1", model: "sonar", created: 1767355200, usage: { prompt_tokens: 3, completion_tokens: 4, total_tokens: 7 }
+    id: "p-1", model: "sonar", created: Math.floor(Date.now() / 1000), usage: { prompt_tokens: 3, completion_tokens: 4, total_tokens: 7 }
   })).status, 0);
   assert.equal(runHook(envelope("api.typesafe.ai", {
     model: "jev-test", answers: { is_synthetic: { type: "noul", noul: 0.9 } }, usage: { input_tokens: 5, output_tokens: 6 }

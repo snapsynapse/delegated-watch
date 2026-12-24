@@ -55,6 +55,7 @@ import {
   planPersistedAuthorityTransitions
 } from "./lib/accepted-evidence.js";
 import { assertHistoricalPreservation, importArguments, partitionCompleteReceipts } from "./lib/import-policy.js";
+import { HELD_SUFFIX } from "./lib/hook-capture.js";
 import { recordPaths } from "./lib/record-paths.js";
 
 const DATA_FILE = recordPaths().dataset;
@@ -80,6 +81,21 @@ if (!files.length) {
     } catch (error) {
       if (error.code !== "ENOENT") throw error;
     }
+  }
+}
+// Hook captures held for review are not evidence yet, but they are not nothing
+// either: say they are waiting, or a day would read as complete without them.
+for (const dir of RECEIPT_DIRS) {
+  let names;
+  try {
+    names = (await readdir(dir)).filter((name) => name.endsWith(HELD_SUFFIX)).sort();
+  } catch (error) {
+    if (error.code === "ENOENT") continue;
+    throw error;
+  }
+  for (const name of names) {
+    const waiting = (await readFile(join(dir, name), "utf8")).split("\n").filter((line) => line.trim()).length;
+    if (waiting) console.warn(`${waiting} hook capture(s) held for review in ${join(dir, name)}: not imported. See guides/perplexity-and-typesafe-capture.md.`);
   }
 }
 if (!files.length) {
