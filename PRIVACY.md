@@ -5,8 +5,15 @@ Each row and each receipt carries only: date, source, tokens, calls, fidelity, a
 Prompts, responses, and transcripts never enter a receipt or the dataset. Conversation or document titles never enter it either; a reviewer may look at one locally, but only a generic description of the review signal is committed. Secrets, credentials, API keys, and auth artifacts never enter it. File paths, account ids, and other customer data never enter it.
 ## The privacy gate
 `npm run privacy:receipts` is a read-only scan across every retained receipt source and every daily label. It fails on secret-shaped strings (provider keys, common platform tokens, JSON Web Tokens, and private key blocks), URLs, local file paths, email addresses, markup, and evidence text longer than a short generic phrase should be. It applies the same patterns to the origin labels in each daily row's `by_origin`, and fails on an origin or machine alias derived from this machine's hostname unless that label was configured or kept on purpose, as described under "Origins and aliases are labels". `npm run refresh` runs it before the import and stops if it finds anything, naming the file and line. It cannot prove that ordinary prose contains no private identity, so scrubbing at the point of capture remains the primary control and the scan is a backstop, not a substitute.
+## Missed-capture markers
+When a capture hook sees an API call and cannot read its usage, it adds a line to a file beside the receipts, such as `scratch/receipts/perplexity-api.jsonl.missed`. The line exists so that a missing count is reported as unknown instead of passing for a day with no calls. It was reviewed on 2026-12-23 before it was added:
+- What it holds: a calendar day, `perplexity` or `typesafe`, a reason from a fixed list in `scripts/lib/missed-capture.js`, and a schema version. The code chooses every value. None is copied from the command or its output.
+- What was left out on purpose: the command, the endpoint, the model, the response id or a hash of it, the provider's error text, the time of day, and the machine and origin labels. None is needed to say that a count is missing.
+- What it still reveals: that a call to that provider was probably made on that day, and how many went uncounted. A receipt already reveals the first.
+- Where it goes: nowhere. It is git-ignored and readable by its owner only. The importer prints a summary and never adds it to the record, the exports, or the page.
+- What enforces this: `npm run privacy:receipts` fails on a marker line with any other field or value, without quoting it, and `npm run refresh` runs that check first.
 ## Who on this machine can read it
-New receipts, held receipts, and record files are created readable by their owner only, in directories only the owner can open. A receipt file or directory made by 0.6.2 or earlier keeps the mode it had. To close those too, run this from the repository root.
+New receipts, held receipts, missed-capture markers, and record files are created readable by their owner only, in directories only the owner can open. A receipt file or directory made by 0.6.2 or earlier keeps the mode it had. To close those too, run this from the repository root.
 
 Literal
 ```bash

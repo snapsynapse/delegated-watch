@@ -180,6 +180,33 @@ test("a held hook capture is reported by the import and never enters the record"
   assert.deepEqual(rows.flatMap((row) => Object.keys(row.sources)), ["codex"]);
 });
 
+test("missed calls are reported by the import, change nothing in the record, and hold only what a marker may", async () => {
+  const { root, env } = await workspace();
+  const file = join(root, "scratch", "receipts", "perplexity-api.jsonl.missed");
+  await mkdir(join(root, "scratch", "receipts"), { recursive: true });
+  const marker = (date, reason) => JSON.stringify({ schema_version: 1, date, provider: "perplexity", reason });
+  await writeFile(file, `${marker("2026-01-03", "no_usage")}\n${marker("2026-01-02", "no_usage")}\n${marker("2026-01-02", "no_output")}\n`);
+  const result = refresh(root, env);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stderr, /3 API call\(s\) may be missing from the record, unknown and not zero \(perplexity 2026-01-02 to 2026-01-03: 2 because no usage object in the output, 1 because the command printed nothing\)/);
+  const rows = JSON.parse(await readFile(join(root, "record", "daily-burn.json"), "utf8"));
+  assert.deepEqual(rows.map((row) => [row.date, Object.keys(row.sources)]), [["2026-01-02", ["codex"]]]);
+
+  const secret = "private-marker-text";
+  for (const line of [
+    JSON.stringify({ ...JSON.parse(marker("2026-01-02", "no_usage")), command: secret }),
+    marker("2026-01-02", secret),
+    marker(secret, "no_usage"),
+    secret
+  ]) {
+    await writeFile(file, `${line}\n`);
+    const refused = refresh(root, env);
+    assert.equal(refused.status, 1, line);
+    assert.match(refused.stderr, /missed-capture markers: 1 line\(s\) hold something other than a marker/);
+    assert.ok(!(refused.stdout + refused.stderr).includes(secret));
+  }
+});
+
 test("a rejected usage-API key fails only its own step, before its extractor runs", async () => {
   const { root, env } = await workspace();
   // A local stand-in provider that rejects every key; never the network.

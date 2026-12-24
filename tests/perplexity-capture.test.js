@@ -23,7 +23,7 @@ const runHook = async ({ receiptFile, envelope }) =>
     child.on("close", (status) =>
       resolveRun({ status, stderr: Buffer.concat(stderr).toString("utf8") })
     );
-    child.stdin.end(JSON.stringify(envelope));
+    child.stdin.end(typeof envelope === "string" ? envelope : JSON.stringify(envelope));
   });
 
 const receiptsIn = async (receiptFile) => {
@@ -702,4 +702,67 @@ test("braces around a response do not hide it", async () => {
   const response = JSON.stringify(completion("id-inside", counters(7)));
   await runHook({ receiptFile, envelope: curl(`{{ if (x) { ${response} } {"unclosed": ${response.replace("inside", "nested")}`) });
   assert.deepEqual((await receiptsIn(receiptFile)).map((receipt) => receipt.snapshot_key), ["perplexity:id-inside", "perplexity:id-nested"]);
+});
+
+// Missed-capture markers: a call whose usage could not be read leaves a line
+// saying so, holding nothing from the command or its output.
+const markersIn = async (receiptFile) => {
+  const file = `${receiptFile}.missed`;
+  const text = await readFile(file, "utf8").catch((error) => {
+    if (error.code === "ENOENT") return "";
+    throw error;
+  });
+  return text.split("\n").filter(Boolean).map((line) => JSON.parse(line));
+};
+const call = (output, command = agentCurl("").tool_input.command) => ({ tool_input: { command }, tool_response: { stdout: output } });
+const PRIVATE = "private-marker-text";
+
+test("a call whose usage cannot be read leaves a marker holding a day, a provider, and a reason", async () => {
+  const refused = JSON.stringify(agentResponse("resp_x", { input_tokens: "7", output_tokens: 1, total_tokens: 8 }));
+  for (const [reason, envelope] of [
+    ["no_output", call("")],
+    ["no_usage", call(`the answer is ${PRIVATE}`)],
+    ["malformed_response", call(`{"id": "${PRIVATE}", "usage": {"input_tokens": }}`)],
+    ["error_response", call(JSON.stringify({ error: { type: "invalid_api_key", message: PRIVATE } }))],
+    ["counters_refused", call(refused)],
+    ["scan_incomplete", call('{"a":'.repeat(80_000))],
+    ["envelope_unreadable", `{"tool_input": "${PRIVATE} api.perplexity.ai`],
+    ["input_too_large", call(`${PRIVATE}${"x".repeat(17 * 1024 * 1024)}`)]
+  ]) {
+    const receiptFile = await scratch();
+    const result = await runHook({ receiptFile, envelope });
+    assert.equal(result.status, 0, reason);
+    const markers = await markersIn(receiptFile);
+    assert.equal(markers.length, 1, reason);
+    const [{ date, ...rest }] = markers;
+    assert.match(date, /^\d{4}-\d{2}-\d{2}$/);
+    assert.deepEqual(rest, { schema_version: 1, provider: "perplexity", reason });
+    assert.ok(!(await readFile(`${receiptFile}.missed`, "utf8")).includes(PRIVATE));
+    assert.equal((await stat(`${receiptFile}.missed`)).mode & 0o777, 0o600);
+    assert.deepEqual(await receiptsIn(receiptFile), [], "a marker is never a receipt");
+  }
+});
+
+test("a readable call leaves no marker, and one bad response beside it leaves one", async () => {
+  const good = JSON.stringify(agentResponse("resp_good", { input_tokens: 5, output_tokens: 2, total_tokens: 7 }));
+  const bad = JSON.stringify(agentResponse("resp_bad", { input_tokens: 5 }));
+  const clean = await scratch();
+  await runHook({ receiptFile: clean, envelope: call(good) });
+  assert.deepEqual(await markersIn(clean), []);
+  const mixed = await scratch();
+  await runHook({ receiptFile: mixed, envelope: call(`${good}\n${bad}`) });
+  assert.equal((await receiptsIn(mixed)).length, 1);
+  assert.deepEqual((await markersIn(mixed)).map(({ reason }) => reason), ["counters_refused"]);
+});
+
+test("a command that only mentions the host is not a missed call, nor is a search without tokens", async () => {
+  for (const command of [
+    "grep -rn api.perplexity.ai src",
+    "git log -S api.perplexity.ai",
+    "curl -s https://api.perplexity.ai/search -d @query.json"
+  ]) {
+    const receiptFile = await scratch();
+    await runHook({ receiptFile, envelope: call("some lines of text", command) });
+    assert.deepEqual(await markersIn(receiptFile), [], command);
+  }
 });

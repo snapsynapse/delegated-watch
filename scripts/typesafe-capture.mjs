@@ -51,6 +51,7 @@ import {
   writeHookReceipts
 } from "./lib/hook-capture.js";
 import { localOrigin } from "./lib/origin.js";
+import { looksLikeCall, missReason, recordMissed } from "./lib/missed-capture.js";
 import { dayOf, timezone } from "./lib/profile.js";
 import { relayBody, relayRequest } from "./lib/relay-request.js";
 import {
@@ -197,11 +198,14 @@ if (hookMode) {
   // A hook must never break the tool call it observes. Anything unrecognised
   // exits 0 and silent; only a TypeSafe response with unusable counters is
   // worth a warning, and even that does not fail the user's command.
+  // Unlike the warning, a marker stays, so the importer can say a figure is unknown.
+  const missed = (...reasons) => recordMissed(receiptFile, "typesafe", reasons, "TypeSafe capture");
   let envelope;
   try {
     const input = await readHookInput();
     if (input === null) {
       console.error("TypeSafe capture: hook input was too large to read; its usage is unknown.");
+      await missed("input_too_large");
       process.exit(0);
     }
     envelope = JSON.parse(input);
@@ -209,10 +213,12 @@ if (hookMode) {
     // An unreadable envelope is a harness fault, not an absence of usage. Say so
     // on stderr, then still exit 0 so the observed tool call is unaffected.
     console.error("TypeSafe capture: hook envelope was not valid JSON.");
+    await missed("envelope_unreadable");
     process.exit(0);
   }
   const command = envelope?.tool_input?.command;
   if (typeof command !== "string" || !command.includes(API_HOST)) process.exit(0);
+  const called = looksLikeCall(command, API_HOST);
 
   const response = envelope.tool_response;
   const text =
@@ -223,12 +229,14 @@ if (hookMode) {
         : null;
   if (!text) {
     warnUnavailable("response text absent");
+    if (called) await missed("no_output");
     process.exit(0);
   }
 
   // One Bash call can make several TypeSafe calls, and the response is often
   // wrapped in other output, so every outermost JSON object is considered.
   const captures = [];
+  const reasons = [];
   const seen = new Set();
   const { objects, unparsed, exhausted } = jsonObjectsIn(text);
   for (const value of objects) {
@@ -237,6 +245,7 @@ if (hookMode) {
       capture = captureFrom(value, "hook capture");
     } catch (error) {
       console.error(`TypeSafe capture: ${error.message}`);
+      reasons.push("counters_refused");
       continue;
     }
     if (capture && !seen.has(capture.digest)) {
@@ -246,11 +255,14 @@ if (hookMode) {
   }
   if (exhausted) {
     console.error("TypeSafe capture: the output was too tangled to read in full; any later call's usage is unknown.");
+    if (called) reasons.push("scan_incomplete");
   }
   if (!captures.length) {
     warnUnavailable(unparsed ? "response JSON malformed" : "usage object absent or response truncated");
-    process.exit(0);
+    if (called && !reasons.length) reasons.push(missReason(objects, unparsed));
   }
+  await missed(...reasons);
+  if (!captures.length) process.exit(0);
 
   try {
     const items = [];
@@ -261,6 +273,7 @@ if (hookMode) {
   } catch (error) {
     // Loud enough to see, quiet enough not to fail the command that triggered it.
     console.error(`TypeSafe capture: ${error.message}`);
+    await missed("write_failed");
   }
   process.exit(0);
 }

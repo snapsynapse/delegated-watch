@@ -25,6 +25,7 @@ All notable changes to this project are documented here. Format follows [Keep a 
 ### Fixed
 - The Perplexity capture reads Agent API responses (`input_tokens`, `output_tokens`, `created_at`), which the hook had refused, and the relay posts a body with `input` to `/v1/agent`. It had posted everything to `/chat/completions`, which Perplexity retired on 2026-09-27.
 ### Added
+- The Perplexity and TypeSafe hook records a content-free marker when it sees a call whose usage it cannot read, and `npm run import` reports how many calls may be missing and why. `npm run privacy:receipts` refuses a marker holding anything but a day, a provider, and a listed reason.
 - `TOKEN_DASHBOARD_IDENTITY_FILE` lets several checkouts on one machine share one set of labels.
 ## [0.6.2] - 2026-12-18
 ### Added

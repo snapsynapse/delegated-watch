@@ -4,11 +4,13 @@ import { lstat, readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { privateTextFindings, receiptPrivacyFindings } from "./lib/receipt-privacy.js";
 import { hostDerivedIdentity, readLocalIdentity } from "./lib/local-identity.js";
+import { MISSED_SUFFIX, summarizeMissed } from "./lib/missed-capture.js";
 import { profile } from "./lib/profile.js";
 import { insideGit, recordPaths } from "./lib/record-paths.js";
 
 let failures = 0;
 let count = 0;
+let markers = 0;
 const fail = (where, rules) => {
   failures += rules.length;
   for (const rule of rules) console.error(`${where}: ${rule}`);
@@ -58,11 +60,20 @@ for (const dir of ["scratch/receipts", "receipts"]) {
     if (error.code === "ENOENT") continue;
     throw new Error("Receipt directory could not be inspected", { cause: error.code });
   }
-  for (const name of names.filter((value) => value.endsWith(".jsonl")).sort()) {
-    const file = join(dir, name);
+  const readRegular = async (file) => {
     const metadata = await lstat(file);
     if (!metadata.isFile() || metadata.isSymbolicLink()) throw new Error("Receipt input must be a regular file");
-    const lines = (await readFile(file, "utf8")).split("\n").filter((line) => line.trim());
+    return readFile(file, "utf8");
+  };
+  // A marker may hold a day, a provider, and a listed reason, and nothing else.
+  for (const name of names.filter((value) => value.endsWith(MISSED_SUFFIX)).sort()) {
+    const { total, unreadable } = summarizeMissed(await readRegular(join(dir, name)));
+    markers += total;
+    if (unreadable) fail("missed-capture markers", [`${unreadable} line(s) hold something other than a marker`]);
+  }
+  for (const name of names.filter((value) => value.endsWith(".jsonl")).sort()) {
+    const file = join(dir, name);
+    const lines = (await readRegular(file)).split("\n").filter((line) => line.trim());
     // Enough to find the line. The name is printed only when it is plainly one a
     // script chose, because a file someone else named could say anything.
     const label = /^[a-z0-9-]{1,64}\.jsonl$/.test(name) ? `${file} ` : "";
@@ -83,5 +94,6 @@ for (const dir of ["scratch/receipts", "receipts"]) {
   }
 }
 console.log(`Receipt privacy: ${rows.length} daily labels, ${count} receipts, ${failures} findings. Pattern checks do not certify semantic anonymity.`);
+if (markers) console.log(`${markers} missed-capture marker(s) checked.`);
 if (kept) console.log(`${kept} label(s) derived from this machine's hostname are kept for continuity; see PRIVACY.md before sharing this record.`);
 if (failures) process.exitCode = 1;

@@ -284,3 +284,15 @@ test("the hook holds a call over the token limit for review", async () => {
   assert.deepEqual((await receiptsIn(receiptFile)).map((receipt) => receipt.tokens), [12]);
   assert.equal((await receiptsIn(heldFileFor(receiptFile))).length, 1);
 });
+
+test("a call whose usage cannot be read leaves a content-free marker", async () => {
+  const receiptFile = join(await mkdtemp(join(tmpdir(), "typesafe-missed-")), "receipts.jsonl");
+  const envelope = (command) => ({ tool_input: { command }, tool_response: { stdout: "private-marker-text" } });
+  await runHook({ receiptFile, envelope: envelope("grep api.typesafe.ai notes.md") });
+  await runHook({ receiptFile, envelope: envelope("curl -s https://api.typesafe.ai/v1/answers") });
+  const lines = (await readFile(`${receiptFile}.missed`, "utf8")).trim().split("\n");
+  assert.equal(lines.length, 1);
+  const { date, ...rest } = JSON.parse(lines[0]);
+  assert.match(date, /^\d{4}-\d{2}-\d{2}$/);
+  assert.deepEqual(rest, { schema_version: 1, provider: "typesafe", reason: "no_usage" });
+});

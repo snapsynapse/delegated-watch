@@ -56,6 +56,7 @@ import {
 } from "./lib/accepted-evidence.js";
 import { assertHistoricalPreservation, importArguments, partitionCompleteReceipts } from "./lib/import-policy.js";
 import { HELD_SUFFIX } from "./lib/hook-capture.js";
+import { MISSED_SUFFIX, summarizeMissed } from "./lib/missed-capture.js";
 import { recordPaths } from "./lib/record-paths.js";
 
 const DATA_FILE = recordPaths().dataset;
@@ -85,17 +86,22 @@ if (!files.length) {
 }
 // Hook captures held for review are not evidence yet, but they are not nothing
 // either: say they are waiting, or a day would read as complete without them.
+// The same goes for calls the hook saw and could not count at all.
 for (const dir of RECEIPT_DIRS) {
   let names;
   try {
-    names = (await readdir(dir)).filter((name) => name.endsWith(HELD_SUFFIX)).sort();
+    names = (await readdir(dir)).sort();
   } catch (error) {
     if (error.code === "ENOENT") continue;
     throw error;
   }
-  for (const name of names) {
+  for (const name of names.filter((value) => value.endsWith(HELD_SUFFIX))) {
     const waiting = (await readFile(join(dir, name), "utf8")).split("\n").filter((line) => line.trim()).length;
     if (waiting) console.warn(`${waiting} hook capture(s) held for review in ${join(dir, name)}: not imported. See guides/perplexity-and-typesafe-capture.md.`);
+  }
+  for (const name of names.filter((value) => value.endsWith(MISSED_SUFFIX))) {
+    const { total, detail } = summarizeMissed(await readFile(join(dir, name), "utf8"));
+    if (total) console.warn(`${total} API call(s) may be missing from the record, unknown and not zero (${detail}). Listed in ${join(dir, name)}; see guides/perplexity-and-typesafe-capture.md.`);
   }
 }
 if (!files.length) {
