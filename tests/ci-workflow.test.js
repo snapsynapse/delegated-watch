@@ -160,8 +160,10 @@ test('the candidate .github tree contains only its declared files', () => {
     '.github/ISSUE_TEMPLATE/config.yml',
     '.github/ISSUE_TEMPLATE/feature_request.md',
     '.github/PULL_REQUEST_TEMPLATE.md',
+    '.github/dependabot.yml',
     '.github/repository-settings.json',
-    '.github/workflows/ci.yml'
+    '.github/workflows/ci.yml',
+    '.github/workflows/codeql.yml'
   ]);
 });
 
@@ -194,7 +196,11 @@ test('the verify job names match the required status checks', () => {
 
 test('there is no second CI workflow for another runner', () => {
   assert.equal(fs.existsSync(path.join(candidateRoot, '.depot')), false, '.depot/ must not exist');
-  assert.deepEqual(fs.readdirSync(path.join(candidateRoot, '.github/workflows')), ['ci.yml']);
+  assert.deepEqual(fs.readdirSync(path.join(candidateRoot, '.github/workflows')).sort(), ['ci.yml', 'codeql.yml']);
+  // CodeQL is a separate analysis, not a copy: it runs none of CI's checks, so
+  // it cannot be mistaken for them when they are missing.
+  const codeql = fs.readFileSync(path.join(candidateRoot, '.github/workflows/codeql.yml'), 'utf8');
+  assert.doesNotMatch(codeql, /\bnpm\b|\bnode\b|^\s*-?\s*run:/m);
 });
 
 test('every eval step runs under --strict', () => {
@@ -214,4 +220,28 @@ test('every eval step runs under --strict', () => {
       );
     }
   }
+});
+
+test('every workflow pins its actions, reads by default, and leaves no token in the checkout', () => {
+  const directory = path.join(candidateRoot, '.github/workflows');
+  const names = fs.readdirSync(directory).sort();
+  assert.deepEqual(names, ['ci.yml', 'codeql.yml'], 'a new workflow needs its own review here');
+  for (const name of names) {
+    const text = fs.readFileSync(path.join(directory, name), 'utf8');
+    assert.match(text, /^permissions:\n  contents: read\n\n/m, name);
+    const uses = text.split('\n').filter((line) => /^\s*uses:/.test(line));
+    assert.ok(uses.length > 0, name);
+    for (const line of uses) assert.match(line, /^\s*uses: (actions|github)\/[a-z/-]+@[0-9a-f]{40} # v\d/, `${name}: ${line}`);
+    const checkouts = text.match(/uses: actions\/checkout@/g).length;
+    assert.equal(text.match(/uses: actions\/checkout@.*\n\s+with:\n\s+persist-credentials: false\n/g)?.length, checkouts, name);
+    assert.doesNotMatch(text, /pull_request_target|secrets\./, name);
+  }
+  // The one write permission: CodeQL uploading its own results.
+  const writes = names.flatMap((name) => fs.readFileSync(path.join(directory, name), 'utf8').match(/^\s+[a-z-]+: write$/gm) ?? []);
+  assert.deepEqual(writes.map((line) => line.trim()), ['security-events: write']);
+});
+
+test('SECURITY.md does not name a release line that goes stale', () => {
+  const policy = fs.readFileSync(path.join(candidateRoot, 'SECURITY.md'), 'utf8');
+  assert.doesNotMatch(policy.split('## Reporting')[0], /\d+\.\d+/);
 });
