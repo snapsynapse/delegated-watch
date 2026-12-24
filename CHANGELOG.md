@@ -14,6 +14,7 @@ All notable changes to this project are documented here. Format follows [Keep a 
 - The capture hook no longer stalls on output full of unclosed braces. 120 KB of them had taken 15 seconds, the hook's whole timeout. The scan is bounded, input is capped at 16 MB, and an incomplete scan is reported.
 - The capture relays drop a connection that is silent for 30 minutes and stop buffering a response over 64 MB (limits). The response is still relayed, and no receipt is written.
 - The dev server refuses requests that a browser marks as coming from another site, which could start a build.
+- Every generated page carries a content security policy that runs only the scripts the build wrote, by hash, and allows no network connections, plugins, base changes, or form submissions. It had carried `upgrade-insecure-requests` alone.
 - `npm run refresh` runs the receipt privacy check before the import, so a receipt holding something private stops the run instead of entering the record. The check names the receipt file and line, and works outside a git checkout.
 - The privacy patterns cover GitHub's other token types, GitLab, Hugging Face, Slack, AWS, Google, Groq, and xAI keys, JSON Web Tokens, and private key blocks.
 - New receipt and record files are readable by their owner only (0600, in 0700 directories). They had followed the shell's default, usually readable by every account on the machine. The shipped demo files are unchanged.

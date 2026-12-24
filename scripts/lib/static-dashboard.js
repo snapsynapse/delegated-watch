@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { withContentPolicy } from "./content-policy.js";
 
 const inlineJson = (value) =>
   JSON.stringify(typeof value === "string" ? JSON.parse(value) : value).replace(/</g, "\\u003c");
@@ -306,7 +307,7 @@ export async function renderStaticDashboard({
   if (page.includes("/src/app.js") || page.includes("/src/styles.css") || page.includes("./dashboard-model.js")) {
     throw new Error("Static build retained a source asset reference.");
   }
-  return page;
+  return withContentPolicy(page);
 }
 
 export async function renderStaticRecords({
@@ -342,5 +343,5 @@ export async function renderStaticRecords({
   if (page.includes("/src/records.js") || page.includes("/src/styles.css")) {
     throw new Error("Static records build retained a source asset reference.");
   }
-  return page;
+  return withContentPolicy(page);
 }

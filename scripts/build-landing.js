@@ -17,6 +17,7 @@
 
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
+import { withContentPolicy } from "./lib/content-policy.js";
 
 const TEMPLATE = "src/landing.html";
 const CONFIG = "config/site.json";
@@ -219,10 +220,10 @@ const values = {
   AUTHOR_LABEL: escapeAttr(landing.author_label ?? "Snap Synapse")
 };
 
-const page = template.replace(/\{\{([A-Z_]+)\}\}/g, (match, key) => {
+const page = withContentPolicy(template.replace(/\{\{([A-Z_]+)\}\}/g, (match, key) => {
   if (!(key in values)) throw new Error(`${TEMPLATE}: no value for ${match}`);
   return values[key];
-});
+}));
 
 // A token that survived substitution is a literal "{{NAME}}" served to readers.
 // Cheaper to fail here than to find it in a search result.
