@@ -142,7 +142,7 @@ const domain = config.domain;
 for (const file of servedFiles.filter((f) => /\.(html|txt|xml|json|webmanifest)$/.test(f))) {
   const text = await readFile(file, "utf8").catch(() => null);
   if (text === null) continue;
-  for (const match of text.matchAll(new RegExp(`(https?://)(www\\.)?${domain.replace(/\./g, "\\.")}`, "gi"))) {
+  for (const match of text.matchAll(new RegExp(`(https?://)(www\\.)?${domain.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")}`, "gi"))) {
     if (match[1].toLowerCase() !== "https://") urlFindings.push(`${file}: ${match[0]} is not https`);
     if (match[2]) urlFindings.push(`${file}: ${match[0]} uses www`);
   }

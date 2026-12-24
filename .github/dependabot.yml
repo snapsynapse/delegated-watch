@@ -1,6 +1,8 @@
 # The project has no npm dependencies, so the pinned Actions are the only
 # third-party code it runs. Dependabot updates the commit and its tag comment
 # together. The cooldown leaves time for a bad release to be noticed first.
+# Its pull requests fail verify:candidate until a person re-pins: see
+# CONTRIBUTING.md, "Accepting a Dependabot update".
 version: 2
 updates:
   - package-ecosystem: github-actions

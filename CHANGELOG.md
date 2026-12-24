@@ -23,10 +23,13 @@ All notable changes to this project are documented here. Format follows [Keep a 
 - `eval:code` fails when a script writes a file outside `scripts/lib/private-file.js` without a stated reason, or imports a network module outside `scripts/lib/relay-request.js`. It found one: the import lock, which holds the hostname, is now created 0600.
 - A test loads both built pages in headless Chrome and fails on a policy violation, a script error, an empty chart, or a request to another host, then confirms an injected script and a connection are blocked. It is skipped without Chrome, except in CI, where that is a failure.
 ### Fixed
+- `eval:served` escapes every special character of the configured domain when it looks for the site's own URLs, not only dots.
 - The Perplexity capture reads Agent API responses (`input_tokens`, `output_tokens`, `created_at`), which the hook had refused, and the relay posts a body with `input` to `/v1/agent`. It had posted everything to `/chat/completions`, which Perplexity retired on 2026-09-27.
 ### Added
 - The Perplexity and TypeSafe hook records a content-free marker when it sees a call whose usage it cannot read, and `npm run import` reports how many calls may be missing and why. `npm run privacy:receipts` refuses a marker holding anything but a day, a provider, and a listed reason.
 - `TOKEN_DASHBOARD_IDENTITY_FILE` lets several checkouts on one machine share one set of labels.
+### Changed
+- Update `actions/setup-node` to 7.2.0, and document how to accept a Dependabot update, which cannot pass the pinned inventory by itself.
 ## [0.6.2] - 2026-12-18
 ### Added
 - Add `guides/`, task-level how-to pages for each source family (local agent transcripts, local and OpenAI-compatible captures, organization usage reports, consumer chat exports, Perplexity and TypeSafe capture), a command reference, and a "Reading your record" page on the synthetic dataset. `tests/reading-your-record.test.js` recomputes that page's figures from the shipped dataset.

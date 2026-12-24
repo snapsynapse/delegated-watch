@@ -212,7 +212,7 @@ test('every eval step runs under --strict', () => {
   const evalScripts = ['eval', 'eval:code', 'eval:dashboard', 'eval:served'];
   for (const workflow of workflows) {
     for (const script of evalScripts) {
-      const pattern = new RegExp(`run:\\s*npm run ${script.replace(':', ':')}\\s+--\\s+--strict\\s*$`, 'm');
+      const pattern = new RegExp(`run:\\s*npm run ${script}\\s+--\\s+--strict\\s*$`, 'm');
       assert.match(
         workflow.content,
         pattern,
