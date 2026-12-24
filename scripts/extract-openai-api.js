@@ -33,7 +33,7 @@
 // an API key, or an editor extension or agent using the same organization's
 // key) overlaps it and would be counted twice.
 
-import { keyedFetch } from "./lib/keyed-fetch.js";
+import { keyedEndpoint, keyedFetch } from "./lib/keyed-fetch.js";
 import {
   accountAlias,
   atomicWriteText
@@ -52,9 +52,9 @@ const { finalizedThrough, timezone, windowStart } = await import("./lib/profile.
 const { accountOrigin } = await import("./lib/origin.js");
 const ORIGIN = accountOrigin("openai");
 const TIMEZONE = await timezone();
-// Overridable only so a test can point this at a loopback server; production
-// always reads the real endpoint.
-const API_ROOT = process.env.OPENAI_API_BASE_URL || "https://api.openai.com/v1/organization/usage";
+// Overridable only so a test can point this at a loopback server; any other
+// host is refused, because the admin key goes there.
+const API_ROOT = keyedEndpoint("OPENAI_API_BASE_URL", "https://api.openai.com/v1/organization/usage");
 const DEFAULT_SINCE = await windowStart();
 const ENDPOINTS = ["completions", "embeddings", "moderations"];
 const TOKEN_COMPONENT_FIELDS = ["input_tokens", "output_tokens", "cached_input_tokens"];

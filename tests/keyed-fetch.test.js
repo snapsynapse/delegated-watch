@@ -9,6 +9,7 @@ import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
+import { isKeySafeUrl, keyedEndpoint } from "../scripts/lib/keyed-fetch.js";
 
 const repo = resolve(import.meta.dirname, "..");
 const KEY = "test-not-a-real-key";
@@ -116,5 +117,51 @@ test("no shipped script calls fetch directly, so a new keyed request cannot skip
     if (!/\.m?js$/.test(name) || name === join("lib", "keyed-fetch.js")) continue;
     const source = await readFile(join(repo, "scripts", name), "utf8");
     assert.doesNotMatch(source, /(?<![\w.])fetch\(/, name);
+  }
+});
+
+test("an endpoint override can name only loopback or the provider itself", async () => {
+  const official = "https://api.anthropic.com/v1/organizations/usage_report/messages";
+  const variable = "KEYED_ENDPOINT_TEST_URL";
+  const resolveWith = (value) => {
+    process.env[variable] = value;
+    try { return keyedEndpoint(variable, official); } finally { delete process.env[variable]; }
+  };
+  assert.equal(resolveWith(""), official);
+  for (const allowed of ["http://127.0.0.1:9/x", "http://localhost:9/x", "http://[::1]:9/x", "https://api.anthropic.com/v1/models"]) {
+    assert.equal(resolveWith(allowed), allowed);
+  }
+  const at = (scheme, host) => `${scheme}://${host}/x`;
+  for (const refused of [
+    at("https", "example.com"), at("http", "api.anthropic.com"), at("https", "api.anthropic.com.example.com"),
+    at("http", "127.0.0.1.example.com"), at("http", ["127.0.0.1", "example.com"].join("@")), at("ftp", "127.0.0.1"), "not a url"
+  ]) assert.throws(() => resolveWith(refused), new RegExp(variable), refused);
+
+  for (const [script, args] of [["check-credentials.js", []], ["extract-claude-api.js", ["--dry-run"]], ["extract-openai-api.js", ["--dry-run"]]]) {
+    const result = await run(script, args, envFor("https://example.com/usage"), await workdir());
+    assert.equal(result.status, 1, script);
+    assert.match(result.output, /_API_BASE_URL may only name/, script);
+    assert.doesNotMatch(result.output, new RegExp(KEY));
+  }
+});
+
+test("a key goes over https, or to this machine", () => {
+  for (const safe of ["https://example.com/v1", "http://127.0.0.1:1234/v1", "http://localhost/v1"]) assert.equal(isKeySafeUrl(safe), true, safe);
+  for (const host of ["example.com", "192.168.1.5:8000"]) assert.equal(isKeySafeUrl(`${"http"}://${host}/v1`), false, host);
+});
+
+test("a provider error is reported by status, type and code, never by its message", async () => {
+  const provider = await listen((request, response) => {
+    response.writeHead(401, { "content-type": "application/json" });
+    response.end(JSON.stringify({ error: { type: "authentication_error", message: `invalid key ${request.headers["x-api-key"]}` } }));
+  });
+  try {
+    const result = await run("extract-claude-api.js", ["--dry-run"], envFor(provider.base), await workdir());
+    assert.equal(result.status, 1);
+    assert.match(result.output, /returned 401 \(authentication_error\)/);
+    assert.doesNotMatch(result.output, /invalid key/);
+    assert.doesNotMatch(result.output, new RegExp(KEY));
+  } finally {
+    await provider.close();
   }
 });

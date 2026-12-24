@@ -64,3 +64,68 @@ export const writeHookReceipts = async (receiptFile, items, label) => {
     console.error(`${label}: receipt held for review, not importable: ${reason}. See ${basename(heldFileFor(receiptFile))}.`);
   }
 };
+
+// Reading tool output. A hook runs on every matching command and must finish
+// well inside the harness's timeout, whatever the command printed.
+export const MAX_HOOK_INPUT_BYTES = 16 * 1024 * 1024;
+// Characters examined in all, about a fifth of a second's work.
+export const MAX_SCAN_STEPS = 64 * 1024 * 1024;
+
+// stdin as text, or null when it is larger than a hook will read. The rest is
+// drained, so the harness writing it is never cut off.
+export const readHookInput = async (stream = process.stdin, limit = MAX_HOOK_INPUT_BYTES) => {
+  let chunks = [];
+  let size = 0;
+  for await (const chunk of stream) {
+    size += chunk.length;
+    if (size > limit) chunks = null;
+    chunks?.push(Buffer.from(chunk));
+  }
+  return chunks && Buffer.concat(chunks).toString("utf8");
+};
+
+// Every outermost JSON object in mixed text, each passed through `parse`.
+// `unparsed` counts balanced slices that were not JSON, which is ordinary in
+// mixed output but also what a truncated or error-page response looks like.
+// Finding where an object ends means reading to its closing brace, and text
+// full of unclosed braces makes every start read to the end, so the work is
+// bounded: `exhausted` says the scan stopped early and may have missed some.
+export const jsonObjectsIn = (text, parse = JSON.parse, maxSteps = MAX_SCAN_STEPS) => {
+  const objects = [];
+  let unparsed = 0;
+  let steps = 0;
+  // An object opens with a key or closes at once; no other brace is worth a read.
+  const opening = /\{(?=[ \t\r\n]*["}])/g;
+  for (let match = opening.exec(text); match; match = opening.exec(text)) {
+    let depth = 0;
+    let inString = false;
+    let escaped = false;
+    for (let index = match.index; index < text.length; index += 1) {
+      steps += 1;
+      if (steps > maxSteps) return { objects, unparsed, exhausted: true };
+      const character = text[index];
+      if (inString) {
+        if (escaped) escaped = false;
+        else if (character === "\\") escaped = true;
+        else if (character === '"') inString = false;
+        continue;
+      }
+      if (character === '"') inString = true;
+      else if (character === "{") depth += 1;
+      else if (character === "}") {
+        depth -= 1;
+        if (depth !== 0) continue;
+        try {
+          objects.push(parse(text.slice(match.index, index + 1)));
+          opening.lastIndex = index + 1;
+        } catch { // honesty-ok: counted, and reported when nothing was captured.
+          unparsed += 1;
+        }
+        break;
+      }
+    }
+  }
+  // `{text}` was never a candidate above, but it is still braces without JSON.
+  if (!unparsed && /\{[^{}"]*[^{}"\s][^{}"]*\}/.test(text)) unparsed = 1;
+  return { objects, unparsed, exhausted: false };
+};

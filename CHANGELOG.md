@@ -9,6 +9,13 @@ All notable changes to this project are documented here. Format follows [Keep a 
 - When one call is captured by both the relay and the hook, the relay's `provider` receipt stands whatever the order or the hook's count.
 - `config/record.json` accepts a record directory only if git ignores every file the record would hold, judged by where the files would land. A differently cased name such as `Docs/mine`, a symlink into `docs/`, and any unignored directory were accepted before. If yours is now refused, add it to `.gitignore` or `.git/info/exclude`.
 - Requests that carry an admin key refuse redirects. `fetch` drops `Authorization` when a redirect leaves the origin but forwards `x-api-key`, so a redirected Anthropic read handed the key to the other host, and `check:credentials` reported the key as accepted.
+- `ANTHROPIC_API_BASE_URL` and `OPENAI_API_BASE_URL` may name only this machine or the provider's own origin, because an admin key is sent there. The OpenAI-compatible capture refuses to send a key over plain http to another machine.
+- `extract:claude-api` reports a provider error by status, type, and code. It had printed the whole error body, which can echo a masked key.
+- The capture hook no longer stalls on output full of unclosed braces. 120 KB of them had taken 15 seconds, the hook's whole timeout. The scan is bounded, input is capped at 16 MB, and an incomplete scan is reported.
+- The capture relays drop a connection that is silent for 30 minutes and stop buffering a response over 64 MB (limits). The response is still relayed, and no receipt is written.
+- The dev server refuses requests that a browser marks as coming from another site, which could start a build.
+### Fixed
+- The Perplexity capture reads Agent API responses (`input_tokens`, `output_tokens`, `created_at`), which the hook had refused, and the relay posts a body with `input` to `/v1/agent`. It had posted everything to `/chat/completions`, which Perplexity retired on 2026-09-27.
 ### Added
 - `TOKEN_DASHBOARD_IDENTITY_FILE` lets several checkouts on one machine share one set of labels.
 ## [0.6.2] - 2026-12-18

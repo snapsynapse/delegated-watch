@@ -22,8 +22,9 @@ export const PROVIDER_COST_SCHEMA_VERSION = 1;
 // free-text label, so a consumer can tell exactly which provider statement a
 // number came from.
 export const PROVIDER_COST_BASES = new Map([
-  // Perplexity chat/completions `usage.cost.total_cost`, one call. The
-  // response states no currency; Perplexity's pricing documentation states USD.
+  // Perplexity `usage.cost.total_cost`, one call. Perplexity's documentation
+  // states USD; an Agent API response also states it, and a response stating
+  // any other currency is not recorded under this basis.
   ["perplexity_usage_total_cost", { unit: "major", currency_basis: "documented" }],
   // Anthropic Admin API /v1/organizations/cost_report, one UTC day, ungrouped.
   // `amount` is a decimal string in lowest currency units (cents) and the

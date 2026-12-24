@@ -31,14 +31,14 @@
 
 import { randomUUID } from "node:crypto";
 import { appendFile, mkdir } from "node:fs/promises";
-import { request as httpRequest } from "node:http";
-import { request as httpsRequest } from "node:https";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { accountAlias, machineAlias } from "./lib/openai-integrity.js";
+import { isKeySafeUrl } from "./lib/keyed-fetch.js";
 import { localModelSource } from "./lib/local-model-source.js";
 import { localOrigin } from "./lib/origin.js";
 import { dayOf, timezone } from "./lib/profile.js";
+import { relayBody, relayRequest } from "./lib/relay-request.js";
 import { hashCorrelationKey, RECEIPT_SCHEMA_VERSION, validateReceiptSchema } from "./lib/receipt-schema.js";
 
 const PRESETS = {
@@ -103,39 +103,33 @@ if (typeof requestBody.model !== "string" || !requestBody.model.trim()) fail("re
 if (requestBody.stream) fail("streaming requests are not captured; omit \"stream\": true.", 1);
 
 const target = new URL(`${baseUrl}/chat/completions`);
+if (apiKey && !isKeySafeUrl(target)) {
+  fail(`${keyEnv} was not sent: ${target.host} is another machine and the URL is not https.`, 64);
+}
 let response;
 try {
-  response = await new Promise((accept, reject) => {
-    const send = target.protocol === "https:" ? httpsRequest : httpRequest;
-    const outgoing = send(target, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        "content-length": requestBytes.length,
-        ...(apiKey ? { authorization: ["Bearer", apiKey].join(" ") } : {})
-      }
-    });
-    outgoing.once("response", accept);
-    outgoing.once("error", reject);
-    outgoing.end(requestBytes);
+  response = await relayRequest(target, {
+    headers: apiKey ? { authorization: ["Bearer", apiKey].join(" ") } : {},
+    body: requestBytes
   });
 } catch (error) {
   // The request never reached the endpoint: its usage is unknown.
   fail(`${target.host} could not be reached (${error.code ?? error.message}); no receipt written.`, 3);
 }
 
-const responseChunks = [];
-for await (const chunk of response) {
-  const bytes = Buffer.from(chunk);
-  responseChunks.push(bytes);
-  if (!process.stdout.write(bytes)) await new Promise((accept) => process.stdout.once("drain", accept));
+let responseBytes;
+try {
+  responseBytes = await relayBody(response);
+} catch (error) {
+  fail(`the response broke off (${error.code ?? error.name}); its usage is unknown.`);
 }
 const status = response.statusCode ?? 500;
 if (status < 200 || status >= 300) fail(`${target.host} returned HTTP ${status}; no receipt written.`, 1);
 
+if (!responseBytes) fail("the response was too large to read; relayed, but its usage is unknown.");
 let body;
 try {
-  body = JSON.parse(Buffer.concat(responseChunks).toString("utf8"));
+  body = JSON.parse(responseBytes.toString("utf8"));
 } catch {
   fail("the response was not valid JSON; no receipt written.");
 }

@@ -13,11 +13,12 @@ Literal
 ```bash
 npm run install:perplexity-hook -- --check
 ```
-The hook keeps the counters and never the query or answer. It can only capture what a command printed, so a command that prints just the answer text discards the usage object first. Print the raw response, or at least its `id`, `model`, `created`, and `usage` fields.
+The hook keeps the counters and never the query or answer. It can only capture what a command printed, so a command that prints just the answer text discards the usage object first. Print the raw response, or at least its `id`, `model`, `created_at` (or `created`), and `usage` fields.
 ### What the hook will not import by itself
 The hook reads whatever a command printed, and any command that mentions the provider's host can print anything, including a saved response or a page someone else wrote. So its receipts carry `tool` authority, not `provider`, and it holds a receipt for review instead of recording it when:
 - One call, or all the calls from one command together, report more than 2,000,000 tokens (a limit in the code, not a provider figure).
-- A Perplexity response states a `created` time more than 24 hours old or more than 10 minutes ahead.
+- A Perplexity response states a `created_at` or `created` time more than 24 hours old or more than 10 minutes ahead.
+The hook also reads at most 16 MB of input and stops early on output made of unclosed braces, and says so when it does.
 A held receipt goes to `scratch/receipts/perplexity-api.jsonl.held` or `scratch/receipts/typesafe-api.jsonl.held`. The importer never reads those files, and says on every run how many receipts are waiting. To accept one you recognise, move its line to the file of the same name without `.held`. To reject it, delete the line. Check before accepting: once an exact figure is imported, lowering it takes an explicit correction.
 ## From a script
 For scripted calls outside Claude Code, relay a request body through the capture, which returns the response unchanged. The relay reads the response from the provider itself, so its receipts carry `provider` authority. The request body is read from standard input, here a file named `request.json` in the current directory.
@@ -29,6 +30,7 @@ Literal
 ```bash
 npm run typesafe:capture < request.json
 ```
+For Perplexity, a body with `input` goes to the Agent API (`POST /v1/agent`, documented in its [API reference](https://docs.perplexity.ai/api-reference/agent-post), checked 2026-12-23) and needs no `model`. A body with `messages` goes to the older `/chat/completions`, which Perplexity retired on 2026-09-27; its response shape is still read. Cached input, reasoning, and tool tokens are named in provenance and never added to the total.
 Receipts are written to `scratch/receipts/perplexity-api.jsonl` and `scratch/receipts/typesafe-api.jsonl`, and the next `npm run refresh` or `npm run import` picks them up.
 ## How TypeSafe receipts are keyed
 A TypeSafe System One response carries no request id and no timestamp, as of 2026-11-24: its [response schema](https://docs.typesafe.ai/api/system-one.md) has only `model`, `answers`, and `usage`. So its receipts key on a SHA-256 of the canonical response, and two byte-identical responses on one day count once.

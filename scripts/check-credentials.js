@@ -4,7 +4,7 @@
 //
 // One small usage read per provider, for the last day, at the same endpoints
 // the extractors use (ANTHROPIC_API_BASE_URL and OPENAI_API_BASE_URL override
-// them, as they do for the extractors). Nothing is written. The key is never
+// them, as they do for the extractors, and only with a loopback address). Nothing is written. The key is never
 // printed; only the provider's error type and code are, never its message,
 // which can echo a masked key.
 //
@@ -22,11 +22,11 @@
 //   3  a provider was unreachable; nothing is known about the key
 //  64  usage
 
-import { keyedFetch } from "./lib/keyed-fetch.js";
+import { errorIdentity, keyedEndpoint, keyedFetch } from "./lib/keyed-fetch.js";
 
-const ANTHROPIC_API =
-  process.env.ANTHROPIC_API_BASE_URL || "https://api.anthropic.com/v1/organizations/usage_report/messages";
-const OPENAI_API_ROOT = process.env.OPENAI_API_BASE_URL || "https://api.openai.com/v1/organization/usage";
+const ANTHROPIC_API = () =>
+  keyedEndpoint("ANTHROPIC_API_BASE_URL", "https://api.anthropic.com/v1/organizations/usage_report/messages");
+const OPENAI_API_ROOT = () => keyedEndpoint("OPENAI_API_BASE_URL", "https://api.openai.com/v1/organization/usage");
 
 // The macOS Keychain prompt behind `security add-generic-password -w` cuts
 // pasted input to 128 characters. OpenAI admin keys are longer, so a rejected
@@ -55,7 +55,7 @@ const PROVIDERS = [
     name: "Anthropic",
     variable: "ANTHROPIC_ADMIN_KEY",
     request: (key) => {
-      const url = new URL(ANTHROPIC_API);
+      const url = new URL(ANTHROPIC_API());
       url.searchParams.set("starting_at", since.toISOString());
       url.searchParams.set("bucket_width", "1d");
       url.searchParams.set("limit", "1");
@@ -67,7 +67,7 @@ const PROVIDERS = [
     name: "OpenAI",
     variable: "OPENAI_ADMIN_KEY",
     request: (key) => {
-      const url = new URL(`${OPENAI_API_ROOT}/completions`);
+      const url = new URL(`${OPENAI_API_ROOT()}/completions`);
       url.searchParams.set("start_time", String(Math.floor(since.getTime() / 1000)));
       url.searchParams.set("limit", "1");
       return [url, { headers: { Authorization: `Bearer ${key}` } }];
@@ -84,20 +84,16 @@ if (unexpected.length || (providerIndex !== -1 && !PROVIDERS.some(({ id }) => id
   process.exit(64);
 }
 
-const errorIdentity = async (response) => {
-  try {
-    const error = (await response.json())?.error ?? {};
-    return [error.type, error.code].filter((part) => typeof part === "string" && /^[\w.-]{1,64}$/.test(part)).join(", ");
-  } catch (error) { // honesty-ok: the parse error's name is reported; its message can echo the body, which can echo the key.
-    // A non-JSON error body still has its HTTP status, which is reported.
-    return `error body not JSON (${error.name})`;
-  }
-};
-
 const checkProvider = async ({ name, variable, request }) => {
   const key = process.env[variable];
   if (!key) return { name, state: "skipped", detail: `${variable} is not set` };
-  const [url, options] = request(key);
+  let url;
+  let options;
+  try {
+    [url, options] = request(key);
+  } catch (error) { // honesty-ok: the reason is the reported detail, and the check fails.
+    return { name, state: "failed", detail: error.message };
+  }
   let response;
   try {
     response = await keyedFetch(url, { ...options, signal: AbortSignal.timeout(30000) });

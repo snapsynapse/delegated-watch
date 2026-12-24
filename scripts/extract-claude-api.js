@@ -32,7 +32,7 @@
 // overlaps it, which is what the reconciliation step exists to decide.
 
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { keyedFetch } from "./lib/keyed-fetch.js";
+import { errorIdentity, keyedEndpoint, keyedFetch } from "./lib/keyed-fetch.js";
 import { accountAlias } from "./lib/openai-integrity.js";
 import { providerReportedCost } from "./lib/provider-cost.js";
 import { RECEIPT_SCHEMA_VERSION, validateReceiptSchema } from "./lib/receipt-schema.js";
@@ -56,9 +56,9 @@ const quarantined = mode !== "additive";
 const OUTPUT = quarantined
   ? "scratch/reconcile/claude-api.jsonl"
   : "scratch/receipts/claude-api.jsonl";
-// Overridable only so a test can point this at a loopback server; production
-// always reads the real endpoint.
-const API = process.env.ANTHROPIC_API_BASE_URL || "https://api.anthropic.com/v1/organizations/usage_report/messages";
+// Overridable only so a test can point this at a loopback server; any other
+// host is refused, because the admin key goes there.
+const API = keyedEndpoint("ANTHROPIC_API_BASE_URL", "https://api.anthropic.com/v1/organizations/usage_report/messages");
 const DEFAULT_SINCE = await windowStart();
 
 const args = process.argv.slice(2);
@@ -190,7 +190,8 @@ do {
     if (response.ok) break;
     const retryable = response.status === 429 || response.status >= 500;
     if (!retryable || attempt >= 9) {
-      console.error(`\nAdmin usage API returned ${response.status} after ${attempt} retries: ${await response.text()}`);
+      const identity = await errorIdentity(response);
+      console.error(`\nAdmin usage API returned ${response.status}${identity ? ` (${identity})` : ""} after ${attempt} retries.`);
       console.error(`Reached page ${requests}. Extraction is idempotent -- rerun later, or raise --pace.`);
       process.exit(1);
     }
