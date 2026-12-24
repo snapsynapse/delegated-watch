@@ -135,8 +135,10 @@ if (original !== null) {
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace("T", "-").slice(0, 15);
   const backup = `${settings}.bak-${stamp}`;
   // Private from creation, and never over an earlier backup.
+  // write-ok: created 0600.
   const handle = await open(backup, "wx", 0o600);
   await handle.close();
+  // write-ok: into the backup file created 0600 just above.
   await copyFile(settings, backup);
   await chmod(backup, 0o600);
   console.log(`Backed up to ${backup}`);
@@ -145,6 +147,7 @@ if (original !== null) {
 const content = `${JSON.stringify(data, null, 2)}\n`;
 const temp = join(dirname(settings), `.settings.json.${process.pid}.${Date.now()}.tmp`);
 try {
+  // write-ok: replaces the settings file at the mode it had.
   await writeFile(temp, content, { flag: "wx", mode });
   await chmod(temp, mode);
   if (!isDeepStrictEqual(JSON.parse(await readFile(temp, "utf8")), data)) {

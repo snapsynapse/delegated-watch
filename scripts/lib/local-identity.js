@@ -136,6 +136,7 @@ export function localIdentity() {
   // there first, and then that identity is the one to use.
   const temporary = join(dirname(path), `.identity.${process.pid}.${randomUUID()}.tmp`);
   try {
+    // write-ok: created 0600, and synchronous because labels are read synchronously.
     writeFileSync(temporary, `${JSON.stringify(identity, null, 2)}\n`, { flag: "wx", mode: 0o600 });
     try {
       linkSync(temporary, path);

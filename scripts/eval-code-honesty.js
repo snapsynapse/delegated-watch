@@ -17,6 +17,14 @@
 // embedded example unless the same line says it is synthetic, an example, or
 // a documented limit. Such numbers have been real usage copied into code
 // before. The finding names the file, line, and rule, never the number.
+//
+// Two rules guard decisions that a new script could undo without any test
+// noticing. A file is written through scripts/lib/private-file.js, which makes
+// it readable by its owner only, or the line (or the comment line above it)
+// says why not:
+//   // write-ok: <reason>
+// And a request leaves this machine only through scripts/lib/relay-request.js
+// or scripts/lib/keyed-fetch.js, which hold the timeouts and redirect rules.
 
 import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
@@ -59,6 +67,18 @@ async function* jsFiles(dir) {
   }
 }
 
+const PRIVATE_WRITER = join("scripts", "lib", "private-file.js");
+const REQUEST_SENDER = join("scripts", "lib", "relay-request.js");
+// Writes only synthetic fixtures, into a temporary directory it removes. Its
+// bytes are pinned by the assistant guide, so the reason is here and not there.
+const PINNED_WRITER = join("scripts", "demo-import.js");
+const FILE_WRITE =
+  /\b(?:writeFile|appendFile|copyFile|cp)(?:Sync)?\s*\(|\bcreateWriteStream\s*\(|\bopen(?:Sync)?\s*\([^)]*["'][wa][+x]*["']|\b(?:writeFile|appendFile|copyFile|createWriteStream)(?:Sync)?\s+as\b/;
+const WRITE_REASON = /\/\/.*\bwrite-ok:\s*\S/;
+const NETWORK_MODULE = /(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)["'](?:node:)?(?:https?|http2|net|tls|dgram|undici)["']/;
+// A module that only listens is not one that sends.
+const LISTENS_ONLY = /^\s*import\s*\{\s*createServer\s*\}\s*from/;
+
 const files = [];
 for (const dir of SCAN_DIRS) for await (const file of jsFiles(dir)) files.push(file);
 files.sort();
@@ -74,6 +94,18 @@ for (const file of files) {
 
   lines.forEach((line, index) => {
     const lineNo = index + 1;
+    const isComment = /^\s*(?:\/\/|\*)/.test(line);
+    if (!isComment && ![PRIVATE_WRITER, PINNED_WRITER].includes(file) && FILE_WRITE.test(line)) {
+      const above = /^\s*\/\//.test(lines[index - 1] ?? "") ? lines[index - 1] : "";
+      if (!WRITE_REASON.test(line) && !WRITE_REASON.test(above)) {
+        note(file, lineNo, "unguarded-write",
+          "writes a file without scripts/lib/private-file.js and without a write-ok reason");
+      }
+    }
+    if (!isComment && file !== REQUEST_SENDER && NETWORK_MODULE.test(line) && !LISTENS_ONLY.test(line)) {
+      note(file, lineNo, "unguarded-request",
+        "imports a network module; send requests through scripts/lib/relay-request.js or scripts/lib/keyed-fetch.js");
+    }
     if (/honesty-ok/.test(line)) return;
 
     const comment = line.match(/(?:^|\s)\/\/(.*)$/)?.[1] ?? line.match(/^\s*\*(.*)$/)?.[1] ?? null;
@@ -150,7 +182,9 @@ const RULES = {
   "unreadable-store": "FAIL",
   "uncounted-parse-failure": "WARN",
   "inline-personal-constant": "FAIL",
-  "usage-literal": "FAIL"
+  "usage-literal": "FAIL",
+  "unguarded-write": "FAIL",
+  "unguarded-request": "FAIL"
 };
 
 console.log(`Scanned ${files.length} scripts for unknown-vs-zero hazards.\n`);

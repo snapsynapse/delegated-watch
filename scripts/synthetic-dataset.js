@@ -227,6 +227,7 @@ async function main() {
   const rows = generateDataset();
   const resolved = resolve(outPath);
   await mkdir(dirname(resolved), { recursive: true });
+  // write-ok: synthetic data, tracked and public.
   await writeFile(resolved, `${JSON.stringify(rows, null, 2)}\n`);
   console.log(`Wrote ${rows.length} synthetic rows to ${outPath}.`);
 
@@ -236,6 +237,7 @@ async function main() {
   // the producer checkout, config/ in the public repository.
   const intervalsPath = resolve(dirname(resolved), "..", "..", "config", "observed-intervals.json");
   await mkdir(dirname(intervalsPath), { recursive: true });
+  // write-ok: synthetic data, tracked and public.
   await writeFile(intervalsPath, `${JSON.stringify(observedIntervals(rows), null, 2)}\n`);
   console.log(`Wrote observed intervals for ${Object.keys(observedIntervals(rows).sources).length} sources to ${intervalsPath}.`);
 }

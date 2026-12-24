@@ -1302,6 +1302,7 @@ const acquireLock = async (root, relativePath, transactionId) => {
     }
     throw new Error(`Evidence acceptance lock already held: ${owner}`);
   }
+  // write-ok: lock ownership, created 0600.
   await writeFile(
     join(lock, "owner.json"),
     JSON.stringify({
@@ -1310,7 +1311,7 @@ const acquireLock = async (root, relativePath, transactionId) => {
       transaction_id: transactionId,
       started_at: new Date().toISOString()
     }) + "\n",
-    { flag: "wx" }
+    { flag: "wx", mode: 0o600 }
   );
   let released = false;
   return async () => {

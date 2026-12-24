@@ -13,7 +13,7 @@ Every `npm run` script in `package.json`, one line each. Each is also documented
 - `npm run dev`: run the local dev server, rebuilding on every request, bound to loopback only.
 - `npm run estimate:chatgpt`: estimate daily ChatGPT usage from an OpenAI account export, at four characters per token.
 - `npm run estimate:claude-chat`: estimate daily claude.ai and Claude Design usage from an account export, at four characters per token, as a floor.
-- `npm run eval:code`: statically check that a failed read is never treated as no evidence.
+- `npm run eval:code`: statically check that a failed read is never treated as no evidence, that files are written owner-only unless the line says why not, and that requests leave only through the two modules that guard them.
 - `npm run eval:dashboard`: check the built dashboard's interpretation controls and its privacy-reduced projections.
 - `npm run eval:served`: check that no dataset content has reached the served tree.
 - `npm run eval`: check dataset invariants such as evidence-backed zero-total rows, placeholder fidelity, and cross-footed totals.

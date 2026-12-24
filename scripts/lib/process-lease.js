@@ -176,6 +176,7 @@ export async function inspectProcessLease(lockDir, options = {}) {
 const atomicOwnerWrite = async (lockDir, owner) => {
   const path = join(lockDir, "owner.json");
   const temporary = join(lockDir, `.owner.${process.pid}.${randomUUID()}.tmp`);
+  // write-ok: lock ownership, created 0600.
   await writeFile(temporary, `${JSON.stringify(owner, null, 2)}\n`, { flag: "wx", mode: 0o600 });
   await rename(temporary, path);
 };
@@ -200,6 +201,7 @@ const acquireSerializationClaim = async (lockDir, current, supervisor, label) =>
     try {
       await mkdir(claimDir, { mode: 0o700 });
       const claimOwner = ownerRecord(current, supervisor);
+      // write-ok: lock ownership, created 0600.
       await writeFile(join(claimDir, "owner.json"), `${JSON.stringify(claimOwner, null, 2)}\n`, {
         flag: "wx",
         mode: 0o600
@@ -269,6 +271,7 @@ export async function acquireProcessLease(lockDir, options = {}) {
     }
     if (observed.state === "abandoned") await rm(lockDir, { recursive: true });
     await mkdir(lockDir, { mode: 0o700 });
+    // write-ok: lock ownership, created 0600.
     await writeFile(join(lockDir, "owner.json"), `${JSON.stringify(owner, null, 2)}\n`, {
       flag: "wx",
       mode: 0o600

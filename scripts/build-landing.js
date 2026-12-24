@@ -232,6 +232,7 @@ if (/\{\{/.test(page)) {
 }
 
 await mkdir(dirname(OUTPUT), { recursive: true });
+// write-ok: the served home page, tracked and public.
 await writeFile(OUTPUT, page);
 console.log(`Built ${OUTPUT} (${(page.length / 1024).toFixed(1)} KB, demo at ${site.demo_path}).`);
 
@@ -256,5 +257,6 @@ const sitemap = [
   "</urlset>",
   ""
 ].join("\n");
+// write-ok: the served sitemap, tracked and public.
 await writeFile(SITEMAP, sitemap);
 console.log(`Built ${SITEMAP} (lastmod ${landing.date_modified}).`);

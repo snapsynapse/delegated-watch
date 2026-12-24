@@ -91,6 +91,7 @@ if (recordPaths().mode === "record") {
   await atomicWriteText(buildOutput, page);
 } else {
   await mkdir(dirname(buildOutput), { recursive: true });
+  // write-ok: the served demo page, tracked and public.
   await writeFile(buildOutput, page);
 }
 
