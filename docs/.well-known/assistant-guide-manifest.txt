@@ -1,11 +1,11 @@
 guide-path: /.well-known/assistant-guide.txt
-guide-version: 1.5.1
-guide-sha256: b283ee6516a3af0660dc706c885a3e97c2dd7138aaee18930d4e00e2e78fa47b
+guide-version: 1.5.2
+guide-sha256: b697b5797070fa56cca3fcf1c60599bbf3a5bff3e2fdd383e335e8350f1c0806
 guide-bytes: 7139
-immutable-release-url: https://github.com/snapsynapse/delegated-watch/releases/tag/v0.6.1
+immutable-release-url: https://github.com/snapsynapse/delegated-watch/releases/tag/v0.7.0
 profile: human-verifiable-assistant-guide
 profile-version: 2.0.0
 canonical-url: https://delegated.watch/.well-known/assistant-guide.txt
 repository-url: https://github.com/snapsynapse/delegated-watch
-released-at: 2026-11-22T00:00:00Z
-changelog-url: https://github.com/snapsynapse/delegated-watch/blob/v0.6.1/CHANGELOG.md
+released-at: 2026-12-23T00:00:00Z
+changelog-url: https://github.com/snapsynapse/delegated-watch/blob/v0.7.0/CHANGELOG.md

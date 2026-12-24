@@ -139,7 +139,7 @@ For any other source, write receipts to the contract in `DATA_CONTRACT.md` and r
 ## Roadmap
 What is planned, in priority order, and what has been decided against permanently, is in [ROADMAP.md](ROADMAP.md).
 ## Status
-0.6.2. Task-level guides in `guides/` cover each source family, the command reference, and reading a record. Devstral runs from Ollama and goose count under a labeled `devstral_local` source. The importer holds back the week in progress by default, and personal records stay local unless their owner elects to publish them.
+0.7.0. This release fixes the findings of a December 2026 security audit. Default machine labels are random, admin keys never follow a redirect, hook captures that look implausible wait for review, and a call the hook could not count is reported rather than lost. Read the upgrade notes in `CHANGELOG.md` before updating from 0.6.x. The importer holds back the week in progress by default, and personal records stay local unless their owner elects to publish them.
 ## Contributing
 Ground rules, commit conventions, and what a change to a design invariant requires are in [CONTRIBUTING.md](CONTRIBUTING.md). Report a vulnerability privately as described in [SECURITY.md](SECURITY.md), not in a public issue.
 ## Attribution
