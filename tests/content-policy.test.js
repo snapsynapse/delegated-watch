@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { withContentPolicy } from "../scripts/lib/content-policy.js";
+import { withContentPolicy, executableScripts } from "../scripts/lib/content-policy.js";
 import { renderStaticDashboard, renderStaticRecords } from "../scripts/lib/static-dashboard.js";
 
 const directives = (page) => {
@@ -19,7 +19,7 @@ const directives = (page) => {
 };
 // Read independently of the build's own pattern: every script element, with
 // data blocks set aside by their type.
-const executable = (page) => [...page.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)]
+const executable = (page) => [...page.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\b[^>]*>/gi)]
   .filter(([, attributes]) => !attributes.includes("application/ld+json"))
   .map(([, attributes, source]) => {
     assert.ok(!attributes.includes("src="), "no page loads a script by address");
@@ -56,4 +56,12 @@ test("a page without exactly one placeholder is refused rather than shipped unpr
   const placeholder = '<meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">';
   assert.throws(() => withContentPolicy("<head></head>"), /exactly once/);
   assert.throws(() => withContentPolicy(placeholder + placeholder), /exactly once/);
+});
+
+test("a script is found however its tags are written, and a data block is not one", () => {
+  const page = [
+    "<script>one</script>", "<SCRIPT TYPE='module'>two</SCRIPT>", '<script nonce="x">three</script\n >',
+    '<script type="application/ld+json">{}</script>', "<scripted>four</scripted>"
+  ].join("\n");
+  assert.deepEqual(executableScripts(page), ["one", "two", "three"]);
 });

@@ -14,12 +14,19 @@ import { createHash } from "node:crypto";
 
 const PLACEHOLDER = '<meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">';
 
-// Data blocks such as JSON-LD are never executed, so they need no hash.
-const EXECUTABLE = /<script(?: type="module")?>([\s\S]*?)<\/script>/g;
+// Every script element, however its tags are written. Data blocks such as
+// JSON-LD are never executed, so they need no hash.
+const SCRIPT = /<script\b([^>]*)>([\s\S]*?)<\/script\b[^>]*>/gi;
+const isData = (attributes) => {
+  const type = /\btype\s*=\s*["']?([^"'\s>]+)/i.exec(attributes)?.[1].toLowerCase();
+  return type === "application/ld+json" || type === "application/json";
+};
+export const executableScripts = (page) =>
+  [...page.matchAll(SCRIPT)].filter(([, attributes]) => !isData(attributes)).map(([, , source]) => source);
 
 export const contentPolicy = (page) => {
-  const hashes = [...page.matchAll(EXECUTABLE)].map(
-    ([, source]) => `'sha256-${createHash("sha256").update(source).digest("base64")}'`
+  const hashes = executableScripts(page).map(
+    (source) => `'sha256-${createHash("sha256").update(source).digest("base64")}'`
   );
   return [
     "default-src 'none'",
