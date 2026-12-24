@@ -36,6 +36,7 @@ import { spawnSync } from "node:child_process";
 import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { PRIVATE_DIR, PRIVATE_FILE } from "./lib/private-file.js";
 import { DEFAULT_RECORD_DIR, RECORD_CONFIG, recordPaths } from "./lib/record-paths.js";
 
 const SCRIPTS = dirname(fileURLToPath(import.meta.url));
@@ -55,6 +56,8 @@ const EXTRACT = [
 ];
 // These must all succeed, in order, for the record to be trusted.
 const FINISH = [
+  // Before the import, so a receipt holding something private never enters the record.
+  ["privacy:receipts", "privacy-check-receipts.js"],
   ["import", "import-daily-burn.js"],
   ["export:csv", "export-csv.js"],
   ["build", "build.js"],
@@ -90,8 +93,8 @@ try {
   await access(paths.dataset);
 } catch (error) {
   if (error.code !== "ENOENT") throw error;
-  await mkdir(paths.dir, { recursive: true });
-  await writeFile(paths.dataset, "[]\n", { flag: "wx" });
+  await mkdir(paths.dir, { recursive: true, mode: PRIVATE_DIR });
+  await writeFile(paths.dataset, "[]\n", { flag: "wx", mode: PRIVATE_FILE });
   console.log(`Started an empty record at ${paths.dataset}.`);
 }
 

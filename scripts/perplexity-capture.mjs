@@ -30,9 +30,9 @@
 // The relay picks the endpoint from the request body: `input` means the Agent
 // API, `messages` means legacy chat/completions.
 
-import { appendFile, mkdir } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { appendPrivate } from "./lib/private-file.js";
 import { accountAlias, machineAlias } from "./lib/openai-integrity.js";
 import {
   HOOK_AUTHORITY,
@@ -234,12 +234,7 @@ const buildReceipt = async ({ id, model, status, usage, cost, captureMethod, cre
 
 const writeReceipts = async (receipts) => {
   if (!receipts.length) return;
-  await mkdir(dirname(receiptFile), { recursive: true });
-  await appendFile(
-    receiptFile,
-    `${receipts.map((receipt) => JSON.stringify(receipt)).join("\n")}\n`,
-    { encoding: "utf8", flag: "a" }
-  );
+  await appendPrivate(receiptFile, `${receipts.map((receipt) => JSON.stringify(receipt)).join("\n")}\n`);
 };
 
 // The response's own time where it states a usable one, else the clock. A

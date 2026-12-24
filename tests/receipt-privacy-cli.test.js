@@ -182,7 +182,7 @@ test("checks by_origin labels and refuses one derived from this machine, without
   const derived = run(root);
   assert.equal(derived.status, 1);
   assert.match(derived.stderr, /daily row 1: origin: derived from this machine's hostname/);
-  assert.match(derived.stderr, /receipt 1: machine_alias: derived from this machine's hostname/);
+  assert.match(derived.stderr, /receipts\/local\.jsonl receipt 1: machine_alias: derived from this machine's hostname/);
   assert.ok(!`${derived.stdout}${derived.stderr}`.includes(old.origin));
 
   // Kept on purpose, so a store is not counted twice: reported, not refused.

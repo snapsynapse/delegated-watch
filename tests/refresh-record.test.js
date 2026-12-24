@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cp, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, readdir, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -70,6 +70,36 @@ test("the first refresh starts a record of its own and never touches the shipped
   assert.equal(second.status, 0, second.stdout + second.stderr);
   assert.doesNotMatch(second.stdout, /Created config\/record\.json/);
   assert.deepEqual(JSON.parse(await readFile(join(root, "record", "daily-burn.json"), "utf8")).map((row) => row.total), [450]);
+});
+
+const receiptFiles = async (root) =>
+  (await readdir(join(root, "scratch", "receipts"))).filter((name) => name.endsWith(".jsonl")).map((name) => `scratch/receipts/${name}`);
+
+test("receipts and the record are readable by their owner only", async () => {
+  const { root, env } = await workspace();
+  const result = refresh(root, env);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  const mode = async (path) => ((await stat(join(root, path))).mode & 0o777).toString(8);
+  for (const dir of ["scratch", "scratch/receipts", "record"]) assert.equal(await mode(dir), "700", dir);
+  const files = [...(await readdir(join(root, "record"))).map((name) => `record/${name}`), ...(await receiptFiles(root))];
+  assert.ok(files.length >= 6 && files.some((file) => file.startsWith("scratch/")));
+  for (const file of files) assert.equal(await mode(file), "600", file);
+});
+
+test("a receipt holding something private stops the refresh before it can enter the record", async () => {
+  const { root, env } = await workspace();
+  assert.equal(refresh(root, env).status, 0);
+  const before = await readFile(join(root, "record", "daily-burn.json"), "utf8");
+  const [good] = (await readFile(join(root, (await receiptFiles(root))[0]), "utf8")).split("\n");
+  const secret = `gsk_${"x".repeat(24)}`;
+  await mkdir(join(root, "receipts"));
+  await writeFile(join(root, "receipts", "other.jsonl"), `${JSON.stringify({ ...JSON.parse(good), date: "2026-01-03", snapshot_key: "fixture:other", models: [secret] })}\n`);
+  const result = refresh(root, env);
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /failed\s+privacy:receipts/);
+  assert.match(result.stdout + result.stderr, /receipts\/other\.jsonl receipt 1: models\[0\]: secret-like token/);
+  assert.ok(!(result.stdout + result.stderr).includes(secret));
+  assert.equal(await readFile(join(root, "record", "daily-burn.json"), "utf8"), before);
 });
 
 // The profile's import_weeks reaches both the importer and the page, so the

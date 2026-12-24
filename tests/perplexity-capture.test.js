@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
@@ -108,6 +108,12 @@ syncBuiltinESMExports();
     child.stdin.end(JSON.stringify(requestBody));
   });
 };
+
+test("a new receipt file is readable by its owner only", async () => {
+  const receiptFile = await scratch();
+  await runHook({ receiptFile, envelope: curl(JSON.stringify(completion("id-mode", counters(3)))) });
+  assert.equal((await stat(receiptFile)).mode & 0o777, 0o600);
+});
 
 test("captures exact counters and records neither prompt nor answer", async () => {
   const receiptFile = await scratch();

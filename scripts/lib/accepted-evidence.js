@@ -1,19 +1,11 @@
 import { createHash, randomUUID } from "node:crypto";
-import {
-  mkdir,
-  chmod,
-  readFile,
-  rename,
-  rmdir,
-  stat,
-  unlink,
-  writeFile
-} from "node:fs/promises";
+import { mkdir, readFile, rmdir, stat, unlink, writeFile } from "node:fs/promises";
 import { hostname } from "node:os";
-import { basename, dirname, join } from "node:path";
+import { dirname, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { isCalendarDate } from "./dataset-validation.js";
 import { assertHistoricalPreservation } from "./import-policy.js";
+import { atomicWriteText, recordFileMode } from "./private-file.js";
 import { recordPaths } from "./record-paths.js";
 import {
   aggregateTokenComponents,
@@ -115,26 +107,6 @@ const directoryExists = async (path) => {
     return (await stat(path)).isDirectory();
   } catch (error) {
     if (error.code === "ENOENT") return false;
-    throw error;
-  }
-};
-
-const atomicWriteText = async (path, text, finalMode = 0o600) => {
-  await mkdir(dirname(path), { recursive: true });
-  const temporary = join(
-    dirname(path),
-    `.${basename(path)}.${process.pid}.${randomUUID()}.tmp`
-  );
-  try {
-    await writeFile(temporary, text, { flag: "wx", mode: 0o600 });
-    if (finalMode !== 0o600) await chmod(temporary, finalMode);
-    await rename(temporary, path);
-  } catch (error) {
-    try {
-      await unlink(temporary);
-    } catch {
-      // Nothing to clean when creation or rename did not leave a temp file.
-    }
     throw error;
   }
 };
@@ -1530,9 +1502,9 @@ export async function acceptDataset({
       JSON.stringify(journal, null, 2) + "\n"
     );
     maybeInterrupt("before-files");
-    await atomicWriteText(dataPath, nextDataText, 0o644);
+    await atomicWriteText(dataPath, nextDataText, recordFileMode());
     maybeInterrupt("after-first-file");
-    await atomicWriteText(manifestPath, nextManifestText, 0o644);
+    await atomicWriteText(manifestPath, nextManifestText, recordFileMode());
     await unlink(pathAt(root, ACCEPTANCE_JOURNAL_PATH));
     return {
       dryRun: false,
@@ -1691,7 +1663,7 @@ export async function recoverDataAcceptance({
     for (const target of targets) {
       if (target.already) continue;
       if (target.text === null) await unlink(target.path);
-      else await atomicWriteText(target.path, target.text, 0o644);
+      else await atomicWriteText(target.path, target.text, recordFileMode());
     }
     await unlink(journalPath);
     if (await directoryExists(acceptanceLock)) {

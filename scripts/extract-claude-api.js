@@ -31,8 +31,9 @@
 // API key, or an editor extension or agent pointed at the same organization)
 // overlaps it, which is what the reconciliation step exists to decide.
 
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { errorIdentity, keyedEndpoint, keyedFetch } from "./lib/keyed-fetch.js";
+import { atomicWriteText } from "./lib/private-file.js";
 import { accountAlias } from "./lib/openai-integrity.js";
 import { providerReportedCost } from "./lib/provider-cost.js";
 import { RECEIPT_SCHEMA_VERSION, validateReceiptSchema } from "./lib/receipt-schema.js";
@@ -380,8 +381,7 @@ if (dryRun) {
   process.stdout.write(jsonl);
   console.log(`Dry run: ${receipts.length} daily receipts from ${requests} API pages.`);
 } else {
-  await mkdir(OUTPUT.slice(0, OUTPUT.lastIndexOf("/")), { recursive: true });
-  await writeFile(OUTPUT, jsonl);
+  await atomicWriteText(OUTPUT, jsonl);
   console.log(`Wrote ${receipts.length} daily receipts to ${OUTPUT} from ${requests} API pages.`);
   // Said plainly, because a shorter window is otherwise indistinguishable from
   // a provider that lost history.

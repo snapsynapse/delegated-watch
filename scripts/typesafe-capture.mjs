@@ -39,9 +39,9 @@
 // a capture is dated now, which is only correct for a live call.
 
 import { createHash } from "node:crypto";
-import { appendFile, mkdir } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { appendPrivate } from "./lib/private-file.js";
 import { accountAlias, machineAlias } from "./lib/openai-integrity.js";
 import {
   HOOK_AUTHORITY,
@@ -157,12 +157,7 @@ const buildReceipt = async ({ digest, model, usage, questions, captureMethod, cr
 
 const writeReceipts = async (receipts) => {
   if (!receipts.length) return;
-  await mkdir(dirname(receiptFile), { recursive: true });
-  await appendFile(
-    receiptFile,
-    `${receipts.map((receipt) => JSON.stringify(receipt)).join("\n")}\n`,
-    { encoding: "utf8", flag: "a" }
-  );
+  await appendPrivate(receiptFile, `${receipts.map((receipt) => JSON.stringify(receipt)).join("\n")}\n`);
 };
 
 // A System One response, wherever it appears: a `model`, an `answers` map, and

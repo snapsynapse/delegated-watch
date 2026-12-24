@@ -46,9 +46,10 @@
 // found is evidence of absence and writes nothing. Unreadable is unknown: the
 // run exits 3 so that a pipeline cannot mistake it for a clean empty result.
 
-import { readFile, readdir, mkdir, writeFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { atomicWriteText } from "./lib/private-file.js";
 import { hashCorrelationKey, RECEIPT_SCHEMA_VERSION, validateReceiptSchema } from "./lib/receipt-schema.js";
 import { dayOf, timezone } from "./lib/profile.js";
 import { localOrigin } from "./lib/origin.js";
@@ -297,8 +298,7 @@ for (const [source, receipts] of receiptsBySource) {
     process.stdout.write(jsonl);
     log(`${source}: ${receipts.length} daily receipt(s) (dry run).`);
   } else {
-    await mkdir("scratch/receipts", { recursive: true });
-    await writeFile(outputPath, jsonl);
+    await atomicWriteText(outputPath, jsonl);
     log(`${source}: wrote ${receipts.length} daily receipt(s) to ${outputPath}.`);
   }
 }

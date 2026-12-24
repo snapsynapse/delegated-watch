@@ -9,8 +9,8 @@
 // value cannot be lowered without an explicit correction, which is why this
 // is checked before import and not after.
 
-import { appendFile, mkdir } from "node:fs/promises";
-import { basename, dirname } from "node:path";
+import { basename } from "node:path";
+import { appendPrivate } from "./private-file.js";
 
 export const HOOK_AUTHORITY = "tool";
 
@@ -50,8 +50,7 @@ export const reviewHookCaptures = (captures, now = Date.now()) => {
 
 const appendReceipts = async (file, receipts) => {
   if (!receipts.length) return;
-  await mkdir(dirname(file), { recursive: true });
-  await appendFile(file, `${receipts.map((receipt) => JSON.stringify(receipt)).join("\n")}\n`, { encoding: "utf8", flag: "a" });
+  await appendPrivate(file, `${receipts.map((receipt) => JSON.stringify(receipt)).join("\n")}\n`);
 };
 
 // `items` are { receipt, held }. A held receipt is written whole, so approving

@@ -30,9 +30,9 @@
 // request asks for it, and this relay never rewrites a request.
 
 import { randomUUID } from "node:crypto";
-import { appendFile, mkdir } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { appendPrivate } from "./lib/private-file.js";
 import { accountAlias, machineAlias } from "./lib/openai-integrity.js";
 import { isKeySafeUrl } from "./lib/keyed-fetch.js";
 import { localModelSource } from "./lib/local-model-source.js";
@@ -172,8 +172,7 @@ const receipt = {
 const errors = validateReceiptSchema(receipt, "OpenAI-compatible capture receipt");
 if (errors.length) fail(errors.join("; "));
 try {
-  await mkdir(dirname(receiptFile), { recursive: true });
-  await appendFile(receiptFile, `${JSON.stringify(receipt)}\n`, "utf8");
+  await appendPrivate(receiptFile, `${JSON.stringify(receipt)}\n`);
 } catch (error) {
   fail(`could not append the receipt: ${error.message}`);
 }

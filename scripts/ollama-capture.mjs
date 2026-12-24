@@ -11,9 +11,9 @@
 //   node scripts/ollama-capture.mjs --endpoint chat < request.json
 
 import { randomUUID } from "node:crypto";
-import { appendFile, mkdir } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { appendPrivate } from "./lib/private-file.js";
 import { accountAlias, machineAlias } from "./lib/openai-integrity.js";
 import { localModelSource } from "./lib/local-model-source.js";
 import { localOrigin } from "./lib/origin.js";
@@ -184,11 +184,7 @@ if (schemaErrors.length) {
 }
 
 try {
-  await mkdir(dirname(receiptFile), { recursive: true });
-  await appendFile(receiptFile, `${JSON.stringify(receipt)}\n`, {
-    encoding: "utf8",
-    flag: "a"
-  });
+  await appendPrivate(receiptFile, `${JSON.stringify(receipt)}\n`);
 } catch (error) {
   console.error(`Ollama capture: could not append receipt: ${error.message}`);
   process.exit(2);

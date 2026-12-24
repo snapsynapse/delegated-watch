@@ -68,7 +68,7 @@ const landingPath = (path) => {
   }
 };
 
-const insideGit = (root) => {
+export const insideGit = (root) => {
   for (let current = root; ; current = dirname(current)) {
     if (existsSync(join(current, ".git"))) return true;
     if (dirname(current) === current) return false;

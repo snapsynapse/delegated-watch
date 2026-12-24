@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { privateTextFindings, receiptPrivacyFindings } from "./lib/receipt-privacy.js";
 import { hostDerivedIdentity, readLocalIdentity } from "./lib/local-identity.js";
 import { profile } from "./lib/profile.js";
-import { recordPaths } from "./lib/record-paths.js";
+import { insideGit, recordPaths } from "./lib/record-paths.js";
 
 let failures = 0;
 let count = 0;
@@ -29,7 +29,11 @@ const labelFindings = (field, value) => {
   return [`${field}: derived from this machine's hostname`];
 };
 // NUL separators preserve filenames without interpreting them as lines.
-const tracked = execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" }).split("\0").filter(Boolean);
+// Outside a git checkout nothing can be tracked, so there is nothing to list;
+// inside one, a git that cannot answer is an error rather than a pass.
+const tracked = insideGit(process.cwd())
+  ? execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" }).split("\0").filter(Boolean)
+  : [];
 const protectedCount = tracked.filter((file) => /^(raw|scratch|receipts|handoffs)\//.test(file)).length;
 if (protectedCount) fail("Git inventory", [`${protectedCount} protected source/scratch paths are tracked`]);
 const rows = JSON.parse(await readFile(recordPaths().dataset, "utf8"));
@@ -59,15 +63,18 @@ for (const dir of ["scratch/receipts", "receipts"]) {
     const metadata = await lstat(file);
     if (!metadata.isFile() || metadata.isSymbolicLink()) throw new Error("Receipt input must be a regular file");
     const lines = (await readFile(file, "utf8")).split("\n").filter((line) => line.trim());
-    for (const line of lines) {
+    // Enough to find the line. The name is printed only when it is plainly one a
+    // script chose, because a file someone else named could say anything.
+    const label = /^[a-z0-9-]{1,64}\.jsonl$/.test(name) ? `${file} ` : "";
+    for (const [index, line] of lines.entries()) {
       count += 1;
       let receipt;
       try { receipt = JSON.parse(line); }
       catch { // honesty-ok: malformed input is counted and causes gate failure without printing content.
-        fail(`receipt ${count}`, ["malformed JSON; privacy unknown"]);
+        fail(`${label}receipt ${index + 1}`, ["malformed JSON; privacy unknown"]);
         continue;
       }
-      fail(`receipt ${count}`, [
+      fail(`${label}receipt ${index + 1}`, [
         ...receiptPrivacyFindings(receipt),
         ...labelFindings("origin", receipt?.origin),
         ...labelFindings("machine_alias", receipt?.machine_alias)
