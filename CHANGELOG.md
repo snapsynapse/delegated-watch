@@ -2,6 +2,13 @@
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 `INTENT.md` carries the decision log: why choices were made. This file records what changed.
 ## [Unreleased]
+## [0.7.0] - 2026-12-23
+### Upgrading from 0.6.x
+- A checkout that already holds receipts or a record keeps its old labels, and says so once. Set `TOKEN_DASHBOARD_IDENTITY_FILE` if several checkouts share one machine's stores.
+- A record directory in `config/record.json` that git does not ignore is now refused. Add it to `.gitignore` or `.git/info/exclude`.
+- An `ANTHROPIC_API_BASE_URL` or `OPENAI_API_BASE_URL` that names a proxy or gateway is now refused.
+- The import reports held captures (`*.held`) and missed-capture markers (`*.missed`) until you review them.
+- Files made by 0.6.2 or earlier keep their permissions. `PRIVACY.md` gives the command that closes them.
 ### Security
 - Default origin and machine aliases are random instead of derived. They had been the hostname and username, and a hash of the hostname, while `PRIVACY.md` said a label is never read from the system. The first run now generates labels and saves them in `config/identity.json`, which git ignores. A checkout whose receipts or record already use the old labels keeps them, so its store is not counted twice, and says so once.
 - `npm run privacy:receipts` checks the origin labels in each daily row's `by_origin`, and fails on an origin or machine alias derived from this machine's hostname that was neither configured nor kept.
