@@ -31,7 +31,9 @@
 // API key, or an editor extension or agent pointed at the same organization)
 // overlaps it, which is what the reconciliation step exists to decide.
 
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
+import { errorIdentity, keyedEndpoint, keyedFetch } from "./lib/keyed-fetch.js";
+import { atomicWriteText } from "./lib/private-file.js";
 import { accountAlias } from "./lib/openai-integrity.js";
 import { providerReportedCost } from "./lib/provider-cost.js";
 import { RECEIPT_SCHEMA_VERSION, validateReceiptSchema } from "./lib/receipt-schema.js";
@@ -55,9 +57,9 @@ const quarantined = mode !== "additive";
 const OUTPUT = quarantined
   ? "scratch/reconcile/claude-api.jsonl"
   : "scratch/receipts/claude-api.jsonl";
-// Overridable only so a test can point this at a loopback server; production
-// always reads the real endpoint.
-const API = process.env.ANTHROPIC_API_BASE_URL || "https://api.anthropic.com/v1/organizations/usage_report/messages";
+// Overridable only so a test can point this at a loopback server; any other
+// host is refused, because the admin key goes there.
+const API = keyedEndpoint("ANTHROPIC_API_BASE_URL", "https://api.anthropic.com/v1/organizations/usage_report/messages");
 const DEFAULT_SINCE = await windowStart();
 
 const args = process.argv.slice(2);
@@ -170,7 +172,7 @@ do {
   let response;
   for (let attempt = 0; ; attempt += 1) {
     try {
-      response = await fetch(url, {
+      response = await keyedFetch(url, {
         headers: {
           "x-api-key": adminKey,
           "anthropic-version": "2023-06-01"
@@ -189,7 +191,8 @@ do {
     if (response.ok) break;
     const retryable = response.status === 429 || response.status >= 500;
     if (!retryable || attempt >= 9) {
-      console.error(`\nAdmin usage API returned ${response.status} after ${attempt} retries: ${await response.text()}`);
+      const identity = await errorIdentity(response);
+      console.error(`\nAdmin usage API returned ${response.status}${identity ? ` (${identity})` : ""} after ${attempt} retries.`);
       console.error(`Reached page ${requests}. Extraction is idempotent -- rerun later, or raise --pace.`);
       process.exit(1);
     }
@@ -293,7 +296,7 @@ const fetchCostReport = async () => {
     url.searchParams.set("limit", "31");
     if (costPage) url.searchParams.set("page", costPage);
     if (pace > 0) await new Promise((resolve) => setTimeout(resolve, pace));
-    const response = await fetch(url, {
+    const response = await keyedFetch(url, {
       headers: { "x-api-key": adminKey, "anthropic-version": "2023-06-01" }
     }).catch((error) => {
       throw new Error(`request failed: ${error.cause?.code ?? error.name}`);
@@ -378,8 +381,7 @@ if (dryRun) {
   process.stdout.write(jsonl);
   console.log(`Dry run: ${receipts.length} daily receipts from ${requests} API pages.`);
 } else {
-  await mkdir(OUTPUT.slice(0, OUTPUT.lastIndexOf("/")), { recursive: true });
-  await writeFile(OUTPUT, jsonl);
+  await atomicWriteText(OUTPUT, jsonl);
   console.log(`Wrote ${receipts.length} daily receipts to ${OUTPUT} from ${requests} API pages.`);
   // Said plainly, because a shorter window is otherwise indistinguishable from
   // a provider that lost history.

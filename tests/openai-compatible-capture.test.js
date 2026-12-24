@@ -8,6 +8,7 @@ import { mkdtemp, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
+import "./support/isolated-identity.mjs";
 import { validateReceiptSchema } from "../scripts/lib/receipt-schema.js";
 
 const repo = resolve(import.meta.dirname, "..");
@@ -119,4 +120,15 @@ test("refusals write nothing: streaming, no key, no counters, an HTTP error, an 
     noUsage.close();
     failing.close();
   }
+});
+
+test("a key is never sent in clear text to another machine", async () => {
+  // A reserved name that cannot resolve; the refusal comes before any lookup.
+  const gateway = ["http", "elsewhere.invalid/v1"].join("://");
+  const result = await run(["--provider", "xai", "--base-url", gateway], { model: "m" }, { XAI_API_KEY: KEY });
+  assert.equal(result.status, 64);
+  assert.match(result.stderr, /XAI_API_KEY was not sent/);
+  assert.ok(!result.stderr.includes(KEY));
+  // Without a key there is nothing to protect, so the request is attempted.
+  assert.equal((await run(["--base-url", gateway, "--source", "house"], { model: "m" })).status, 3);
 });

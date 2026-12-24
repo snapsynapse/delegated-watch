@@ -39,13 +39,21 @@
 // a capture is dated now, which is only correct for a live call.
 
 import { createHash } from "node:crypto";
-import { appendFile, mkdir } from "node:fs/promises";
-import { request as httpsRequest } from "node:https";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { appendPrivate } from "./lib/private-file.js";
 import { accountAlias, machineAlias } from "./lib/openai-integrity.js";
+import {
+  HOOK_AUTHORITY,
+  jsonObjectsIn,
+  readHookInput,
+  reviewHookCaptures,
+  writeHookReceipts
+} from "./lib/hook-capture.js";
 import { localOrigin } from "./lib/origin.js";
+import { looksLikeCall, missReason, recordMissed } from "./lib/missed-capture.js";
 import { dayOf, timezone } from "./lib/profile.js";
+import { relayBody, relayRequest } from "./lib/relay-request.js";
 import {
   hashCorrelationKey,
   RECEIPT_SCHEMA_VERSION,
@@ -137,7 +145,8 @@ const buildReceipt = async ({ digest, model, usage, questions, captureMethod, cr
     origin,
     interval: { start: date, end: date },
     snapshot_key: `typesafe:${digest}`,
-    authority: "provider",
+    // Only the relay read the provider's response itself.
+    authority: captureMethod === "native_api_capture" ? "provider" : HOOK_AUTHORITY,
     models: [model],
     correlation_keys: [hashCorrelationKey(digest)],
     provenance: `TypeSafe System One usage counters: ${detail.join(", ")}`
@@ -149,12 +158,7 @@ const buildReceipt = async ({ digest, model, usage, questions, captureMethod, cr
 
 const writeReceipts = async (receipts) => {
   if (!receipts.length) return;
-  await mkdir(dirname(receiptFile), { recursive: true });
-  await appendFile(
-    receiptFile,
-    `${receipts.map((receipt) => JSON.stringify(receipt)).join("\n")}\n`,
-    { encoding: "utf8", flag: "a" }
-  );
+  await appendPrivate(receiptFile, `${receipts.map((receipt) => JSON.stringify(receipt)).join("\n")}\n`);
 };
 
 // A System One response, wherever it appears: a `model`, an `answers` map, and
@@ -194,17 +198,27 @@ if (hookMode) {
   // A hook must never break the tool call it observes. Anything unrecognised
   // exits 0 and silent; only a TypeSafe response with unusable counters is
   // worth a warning, and even that does not fail the user's command.
+  // Unlike the warning, a marker stays, so the importer can say a figure is unknown.
+  const missed = (...reasons) => recordMissed(receiptFile, "typesafe", reasons, "TypeSafe capture");
   let envelope;
   try {
-    envelope = JSON.parse((await readStdin()).toString("utf8"));
+    const input = await readHookInput();
+    if (input === null) {
+      console.error("TypeSafe capture: hook input was too large to read; its usage is unknown.");
+      await missed("input_too_large");
+      process.exit(0);
+    }
+    envelope = JSON.parse(input);
   } catch {
     // An unreadable envelope is a harness fault, not an absence of usage. Say so
     // on stderr, then still exit 0 so the observed tool call is unaffected.
     console.error("TypeSafe capture: hook envelope was not valid JSON.");
+    await missed("envelope_unreadable");
     process.exit(0);
   }
   const command = envelope?.tool_input?.command;
   if (typeof command !== "string" || !command.includes(API_HOST)) process.exit(0);
+  const called = looksLikeCall(command, API_HOST);
 
   const response = envelope.tool_response;
   const text =
@@ -215,73 +229,51 @@ if (hookMode) {
         : null;
   if (!text) {
     warnUnavailable("response text absent");
+    if (called) await missed("no_output");
     process.exit(0);
   }
 
   // One Bash call can make several TypeSafe calls, and the response is often
-  // wrapped in other output. Scan for every top-level JSON object rather than
-  // assuming the whole payload parses.
+  // wrapped in other output, so every outermost JSON object is considered.
   const captures = [];
+  const reasons = [];
   const seen = new Set();
-  let unparsed = 0;
-  for (let start = text.indexOf("{"); start !== -1; start = text.indexOf("{", start + 1)) {
-    let depth = 0;
-    let inString = false;
-    let escaped = false;
-    for (let index = start; index < text.length; index += 1) {
-      const character = text[index];
-      if (inString) {
-        if (escaped) escaped = false;
-        else if (character === "\\") escaped = true;
-        else if (character === '"') inString = false;
-        continue;
-      }
-      if (character === '"') inString = true;
-      else if (character === "{") depth += 1;
-      else if (character === "}") {
-        depth -= 1;
-        if (depth !== 0) continue;
-        const slice = text.slice(start, index + 1);
-        let parsed;
-        try {
-          parsed = JSON.parse(slice);
-        } catch {
-          // A brace-balanced slice that is not JSON is ordinary in mixed output,
-          // but it is also what a truncated or error-page response looks like.
-          // Count it, so a run that captures nothing can say why.
-          unparsed += 1;
-          break;
-        }
-        let capture;
-        try {
-          capture = captureFrom(parsed, "hook capture");
-        } catch (error) {
-          console.error(`TypeSafe capture: ${error.message}`);
-          break;
-        }
-        if (capture && !seen.has(capture.digest)) {
-          seen.add(capture.digest);
-          captures.push(capture);
-        }
-        start = index;
-        break;
-      }
+  const { objects, unparsed, exhausted } = jsonObjectsIn(text);
+  for (const value of objects) {
+    let capture;
+    try {
+      capture = captureFrom(value, "hook capture");
+    } catch (error) {
+      console.error(`TypeSafe capture: ${error.message}`);
+      reasons.push("counters_refused");
+      continue;
     }
+    if (capture && !seen.has(capture.digest)) {
+      seen.add(capture.digest);
+      captures.push(capture);
+    }
+  }
+  if (exhausted) {
+    console.error("TypeSafe capture: the output was too tangled to read in full; any later call's usage is unknown.");
+    if (called) reasons.push("scan_incomplete");
   }
   if (!captures.length) {
     warnUnavailable(unparsed ? "response JSON malformed" : "usage object absent or response truncated");
-    process.exit(0);
+    if (called && !reasons.length) reasons.push(missReason(objects, unparsed));
   }
+  await missed(...reasons);
+  if (!captures.length) process.exit(0);
 
   try {
-    const receipts = [];
-    for (const capture of captures) {
-      receipts.push(await buildReceipt({ ...capture, captureMethod: "tool_result_capture" }));
+    const items = [];
+    for (const { held, ...capture } of reviewHookCaptures(captures)) {
+      items.push({ held, receipt: await buildReceipt({ ...capture, captureMethod: "tool_result_capture" }) });
     }
-    await writeReceipts(receipts);
+    await writeHookReceipts(receiptFile, items, "TypeSafe capture");
   } catch (error) {
     // Loud enough to see, quiet enough not to fail the command that triggered it.
     console.error(`TypeSafe capture: ${error.message}`);
+    await missed("write_failed");
   }
   process.exit(0);
 }
@@ -318,33 +310,19 @@ requestBytes = Buffer.from(JSON.stringify({ ...requestBody, model }), "utf8");
 
 let response;
 try {
-  response = await new Promise((accept, reject) => {
-    const outgoing = httpsRequest(
-      new URL(API_PATH, `https://${API_HOST}`),
-      {
-        method: "POST",
-        headers: {
-          authorization: `Bearer ${apiKey}`,
-          "content-type": "application/json",
-          "content-length": requestBytes.length
-        }
-      }
-    );
-    outgoing.once("response", accept);
-    outgoing.once("error", reject);
-    outgoing.end(requestBytes);
+  response = await relayRequest(new URL(API_PATH, `https://${API_HOST}`), {
+    headers: { authorization: `Bearer ${apiKey}` },
+    body: requestBytes
   });
 } catch (error) {
   fail(`request failed: ${error.message}`, 1);
 }
 
-const responseChunks = [];
-for await (const chunk of response) {
-  const bytes = Buffer.from(chunk);
-  responseChunks.push(bytes);
-  if (!process.stdout.write(bytes)) {
-    await new Promise((accept) => process.stdout.once("drain", accept));
-  }
+let responseBytes;
+try {
+  responseBytes = await relayBody(response);
+} catch (error) {
+  fail(`the response broke off (${error.code ?? error.name}); its usage is unknown.`, 1);
 }
 
 const status = response.statusCode ?? 500;
@@ -352,10 +330,12 @@ if (status < 200 || status >= 300) {
   fail(`TypeSafe returned HTTP ${status}; no receipt written.`, 1);
 }
 
+if (!responseBytes) fail("the response was too large to read; relayed, but its usage is unknown.");
+
 let capture;
 try {
   capture = captureFrom(
-    JSON.parse(Buffer.concat(responseChunks).toString("utf8")),
+    JSON.parse(responseBytes.toString("utf8")),
     "relay capture"
   );
 } catch (error) {

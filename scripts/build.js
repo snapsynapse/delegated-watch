@@ -7,6 +7,7 @@ await assertNoPendingAcceptance();
 
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
+import { atomicWriteText } from "./lib/private-file.js";
 import { renderStaticDashboard } from "./lib/static-dashboard.js";
 import { EMPTY_KNOWN_ACTIVITY, emptyIntervals, readRecordJson, recordPaths } from "./lib/record-paths.js";
 
@@ -84,8 +85,15 @@ const page = await renderStaticDashboard({
 // record stages the page elsewhere until a public-mode decision is recorded
 // in config/site.json; scripts/eval-served-tree.js enforces that posture. A
 // checkout whose dataset is synthetic can build straight into docs/.
-await mkdir(dirname(buildOutput), { recursive: true });
-await writeFile(buildOutput, page);
+// A person's own page is written for them alone, by replacing the file. The
+// demo is written in place, as a tracked file any server may read.
+if (recordPaths().mode === "record") {
+  await atomicWriteText(buildOutput, page);
+} else {
+  await mkdir(dirname(buildOutput), { recursive: true });
+  // write-ok: the served demo page, tracked and public.
+  await writeFile(buildOutput, page);
+}
 
 const rows = JSON.parse(dailyBurn);
 console.log(`Built self-contained ${buildOutput} (${rows.length} data rows inlined).`);

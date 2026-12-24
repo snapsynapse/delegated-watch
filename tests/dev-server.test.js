@@ -8,8 +8,8 @@ import test from "node:test";
 
 const repo = resolve(import.meta.dirname, "..");
 
-const requestPage = (port, path, host = `127.0.0.1:${port}`) => new Promise((resolveRequest, reject) => {
-  const client = request({ host: "127.0.0.1", port, path, headers: { host } }, (response) => {
+const requestPage = (port, path, host = `127.0.0.1:${port}`, headers = {}) => new Promise((resolveRequest, reject) => {
+  const client = request({ host: "127.0.0.1", port, path, headers: { host, ...headers } }, (response) => {
     let body = "";
     response.setEncoding("utf8");
     response.on("data", (chunk) => { body += chunk; });
@@ -95,6 +95,18 @@ test("dev server exposes only the generated dashboard and rejects hostile Host h
     assert.equal((await requestPage(port, "/docs2B/index.html")).status, 404);
     assert.equal((await requestPage(port, "/private.html")).status, 404);
     assert.equal((await requestPage(port, "/", "rebind.invalid")).status, 421);
+  });
+});
+
+test("a page on another site cannot start a build", async () => {
+  const root = await makeServerRoot("broken");
+  await withServer(root, async (port) => {
+    const from = async (site) => (await requestPage(port, "/", undefined, { "sec-fetch-site": site })).status;
+    // This build always fails, so 500 means it ran and 403 means it did not.
+    assert.equal(await from("cross-site"), 403);
+    assert.equal(await from("same-site"), 403, "another port on this machine is another site's page too");
+    assert.equal(await from("same-origin"), 500);
+    assert.equal(await from("none"), 500);
   });
 });
 

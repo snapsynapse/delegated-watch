@@ -254,7 +254,7 @@ test("OpenAI organization usage is quarantined by default without inferring clie
   const result = await run(
     "extract-openai-api.js",
     ["--since", "2026-01-01"],
-    { OPENAI_ADMIN_KEY: KEY, OPENAI_API_BASE_URL: "https://fixture.invalid/org" },
+    { OPENAI_ADMIN_KEY: KEY, OPENAI_API_BASE_URL: "http://127.0.0.1:9/org" },
     cwd,
     stub.preload
   );
@@ -281,7 +281,7 @@ test("OpenAI fails closed before network when reconciliation config is missing o
     const result = await run(
       "extract-openai-api.js",
       ["--since", "2026-01-01"],
-      { OPENAI_ADMIN_KEY: KEY, OPENAI_API_BASE_URL: "https://fixture.invalid/org" },
+      { OPENAI_ADMIN_KEY: KEY, OPENAI_API_BASE_URL: "http://127.0.0.1:9/org" },
       cwd,
       stub.preload
     );
@@ -310,7 +310,7 @@ test("OpenAI refuses additive mode without account-scoped human evidence", async
   const result = await run(
     "extract-openai-api.js",
     ["--since", "2026-01-01"],
-    { OPENAI_ADMIN_KEY: KEY, OPENAI_API_BASE_URL: "https://fixture.invalid/org" },
+    { OPENAI_ADMIN_KEY: KEY, OPENAI_API_BASE_URL: "http://127.0.0.1:9/org" },
     cwd,
     stub.preload
   );
@@ -350,7 +350,7 @@ test("OpenAI releases only an account with a dated additive scope decision", asy
     {
       OPENAI_ADMIN_KEY: KEY,
       OPENAI_ACCOUNT_ALIAS: "org-additive",
-      OPENAI_API_BASE_URL: "https://fixture.invalid/org"
+      OPENAI_API_BASE_URL: "http://127.0.0.1:9/org"
     },
     cwd,
     stub.preload
@@ -393,7 +393,7 @@ test("OpenAI overlapping mode quarantines the full provider total without partia
     {
       OPENAI_ADMIN_KEY: KEY,
       OPENAI_ACCOUNT_ALIAS: "org-overlap",
-      OPENAI_API_BASE_URL: "https://fixture.invalid/org"
+      OPENAI_API_BASE_URL: "http://127.0.0.1:9/org"
     },
     cwd,
     stub.preload
@@ -431,7 +431,7 @@ test("OpenAI quarantine preserves and removes a prior account output from import
   const result = await run(
     "extract-openai-api.js",
     ["--since", "2026-01-01"],
-    { OPENAI_ADMIN_KEY: KEY, OPENAI_API_BASE_URL: "https://fixture.invalid/org" },
+    { OPENAI_ADMIN_KEY: KEY, OPENAI_API_BASE_URL: "http://127.0.0.1:9/org" },
     cwd,
     stub.preload
   );
@@ -458,7 +458,7 @@ test("OpenAI quarantine removes prior account output even when the current windo
   const result = await run(
     "extract-openai-api.js",
     ["--since", "2026-01-01"],
-    { OPENAI_ADMIN_KEY: KEY, OPENAI_API_BASE_URL: "https://fixture.invalid/org" },
+    { OPENAI_ADMIN_KEY: KEY, OPENAI_API_BASE_URL: "http://127.0.0.1:9/org" },
     cwd,
     stub.preload
   );
@@ -490,7 +490,7 @@ test("OpenAI quarantine preserves any legacy default output before removing it",
   const result = await run(
     "extract-openai-api.js",
     ["--since", "2026-01-01"],
-    { OPENAI_ADMIN_KEY: KEY, OPENAI_API_BASE_URL: "https://fixture.invalid/org" },
+    { OPENAI_ADMIN_KEY: KEY, OPENAI_API_BASE_URL: "http://127.0.0.1:9/org" },
     cwd,
     stub.preload
   );
@@ -523,7 +523,7 @@ test("OpenAI reconciliation decisions do not bleed across organizations", async 
       {
         OPENAI_ADMIN_KEY: KEY,
         OPENAI_ACCOUNT_ALIAS: alias,
-        OPENAI_API_BASE_URL: "https://fixture.invalid/org"
+        OPENAI_API_BASE_URL: "http://127.0.0.1:9/org"
       },
       cwd,
       stub.preload
@@ -553,7 +553,7 @@ test("OpenAI reads from the finalization horizon by default and from the window 
     window_start: "2026-01-01",
     finalize_after_days: 30
   }));
-  const env = { OPENAI_ADMIN_KEY: KEY, OPENAI_API_BASE_URL: "https://fixture.invalid/org", TEST_SCRIPT_ROOT: scriptRoot };
+  const env = { OPENAI_ADMIN_KEY: KEY, OPENAI_API_BASE_URL: "http://127.0.0.1:9/org", TEST_SCRIPT_ROOT: scriptRoot };
   const earliestStart = async (args) => {
     const stub = await stubbedUsagePages(cwd, {});
     await rm(join(cwd, "usage-requests.jsonl"), { force: true });
@@ -584,7 +584,7 @@ test("Claude API reads from the finalization horizon by default and from the win
   }));
   const env = {
     ANTHROPIC_ADMIN_KEY: KEY,
-    ANTHROPIC_API_BASE_URL: "https://fixture.invalid/v1/organizations/usage_report/messages",
+    ANTHROPIC_API_BASE_URL: "http://127.0.0.1:9/v1/organizations/usage_report/messages",
     TEST_SCRIPT_ROOT: scriptRoot
   };
   const earliestStart = async (args) => {
@@ -613,7 +613,7 @@ test("Claude API reads from the finalization horizon by default and from the win
 test("a finalization horizon outside every provider's lookback is refused before any read", async () => {
   const cwd = await workdir();
   const scriptRoot = await localOpenAIExtractor(cwd, "UTC");
-  const env = { OPENAI_ADMIN_KEY: KEY, OPENAI_API_BASE_URL: "https://fixture.invalid/org", TEST_SCRIPT_ROOT: scriptRoot };
+  const env = { OPENAI_ADMIN_KEY: KEY, OPENAI_API_BASE_URL: "http://127.0.0.1:9/org", TEST_SCRIPT_ROOT: scriptRoot };
   for (const [days, accepted] of [[364, true], [0, true], [null, true], [365, false], [400, false], [1.5, false], [-1, false], ["30", false]]) {
     await writeFile(join(cwd, "config", "profile.json"), JSON.stringify({
       timezone: "UTC",
@@ -661,7 +661,7 @@ test("OpenAI uses paginated minute buckets when a fractional offset crosses the 
   const result = await run(
     "extract-openai-api.js",
     ["--since", "2026-01-02", "--dry-run"],
-    { OPENAI_ADMIN_KEY: KEY, OPENAI_API_BASE_URL: "https://fixture.invalid/org", TEST_SCRIPT_ROOT: scriptRoot },
+    { OPENAI_ADMIN_KEY: KEY, OPENAI_API_BASE_URL: "http://127.0.0.1:9/org", TEST_SCRIPT_ROOT: scriptRoot },
     cwd,
     stub.preload
   );
@@ -700,7 +700,7 @@ test("OpenAI keeps exact bucket widths for UTC, whole-hour, quarter-hour, and tr
     const result = await run(
       "extract-openai-api.js",
       ["--since", "2026-01-01", "--dry-run"],
-      { OPENAI_ADMIN_KEY: KEY, OPENAI_API_BASE_URL: "https://fixture.invalid/org", TEST_SCRIPT_ROOT: scriptRoot },
+      { OPENAI_ADMIN_KEY: KEY, OPENAI_API_BASE_URL: "http://127.0.0.1:9/org", TEST_SCRIPT_ROOT: scriptRoot },
       cwd,
       stub.preload
     );
@@ -881,7 +881,7 @@ test("OpenAI retains zero-headline metadata and emits measured-zero activity", a
     const result = await run(
       "extract-openai-api.js",
       ["--since", "2026-01-01", "--dry-run"],
-      { OPENAI_ADMIN_KEY: KEY, OPENAI_API_BASE_URL: "https://fixture.invalid/org" },
+      { OPENAI_ADMIN_KEY: KEY, OPENAI_API_BASE_URL: "http://127.0.0.1:9/org" },
       cwd,
       stub.preload
     );
@@ -915,7 +915,7 @@ test("OpenAI omits token components whose provider coverage is incomplete", asyn
   const result = await run(
     "extract-openai-api.js",
     ["--since", "2026-01-01", "--dry-run"],
-    { OPENAI_ADMIN_KEY: KEY, OPENAI_API_BASE_URL: "https://fixture.invalid/org" },
+    { OPENAI_ADMIN_KEY: KEY, OPENAI_API_BASE_URL: "http://127.0.0.1:9/org" },
     cwd,
     stub.preload
   );
@@ -947,7 +947,7 @@ test("OpenAI preserves account-specific outputs across sequential and idempotent
       {
         OPENAI_ADMIN_KEY: KEY,
         OPENAI_ACCOUNT_ALIAS: alias,
-        OPENAI_API_BASE_URL: "https://fixture.invalid/org"
+        OPENAI_API_BASE_URL: "http://127.0.0.1:9/org"
       },
       cwd,
       stub.preload
@@ -995,7 +995,7 @@ test("OpenAI requires an exact configured organization-scope binding before netw
         OPENAI_ADMIN_KEY: KEY,
         OPENAI_ACCOUNT_ALIAS: "primary",
         OPENAI_ORGANIZATION_SCOPE: scope,
-        OPENAI_API_BASE_URL: "https://fixture.invalid/org"
+        OPENAI_API_BASE_URL: "http://127.0.0.1:9/org"
       },
       cwd,
       stub.preload
@@ -1036,7 +1036,7 @@ test("OpenAI isolates two organization scopes that share one display alias", asy
         OPENAI_ADMIN_KEY: KEY,
         OPENAI_ACCOUNT_ALIAS: "primary",
         OPENAI_ORGANIZATION_SCOPE: scope,
-        OPENAI_API_BASE_URL: "https://fixture.invalid/org"
+        OPENAI_API_BASE_URL: "http://127.0.0.1:9/org"
       },
       cwd,
       stub.preload
@@ -1089,7 +1089,7 @@ test("OpenAI rejects one organization scope bound to two display aliases before 
       OPENAI_ADMIN_KEY: KEY,
       OPENAI_ACCOUNT_ALIAS: "org-a",
       OPENAI_ORGANIZATION_SCOPE: "shared-scope",
-      OPENAI_API_BASE_URL: "https://fixture.invalid/org"
+      OPENAI_API_BASE_URL: "http://127.0.0.1:9/org"
     },
     cwd,
     stub.preload
@@ -1117,7 +1117,7 @@ test("OpenAI rejects alias collisions and preserves another account through a fa
   const good = await run(
     "extract-openai-api.js",
     ["--since", "2026-01-01"],
-    { OPENAI_ADMIN_KEY: KEY, OPENAI_ACCOUNT_ALIAS: "org-a", OPENAI_API_BASE_URL: "https://fixture.invalid/org" },
+    { OPENAI_ADMIN_KEY: KEY, OPENAI_ACCOUNT_ALIAS: "org-a", OPENAI_API_BASE_URL: "http://127.0.0.1:9/org" },
     cwd,
     goodStub.preload
   );
@@ -1192,7 +1192,7 @@ test("OpenAI migrates only a fully covered matching legacy default output after 
   const result = await run(
     "extract-openai-api.js",
     ["--since", "2026-01-01"],
-    { OPENAI_ADMIN_KEY: KEY, OPENAI_ACCOUNT_ALIAS: "org-a", OPENAI_API_BASE_URL: "https://fixture.invalid/org" },
+    { OPENAI_ADMIN_KEY: KEY, OPENAI_ACCOUNT_ALIAS: "org-a", OPENAI_API_BASE_URL: "http://127.0.0.1:9/org" },
     cwd,
     stub.preload
   );
@@ -1218,7 +1218,7 @@ test("OpenAI migrates only a fully covered matching legacy default output after 
   const retained = await run(
     "extract-openai-api.js",
     ["--since", "2026-01-01"],
-    { OPENAI_ADMIN_KEY: KEY, OPENAI_ACCOUNT_ALIAS: "org-a", OPENAI_API_BASE_URL: "https://fixture.invalid/org" },
+    { OPENAI_ADMIN_KEY: KEY, OPENAI_ACCOUNT_ALIAS: "org-a", OPENAI_API_BASE_URL: "http://127.0.0.1:9/org" },
     cwd,
     stub.preload
   );
@@ -1271,7 +1271,7 @@ test("OpenAI restores legacy evidence when scoped migration publication fails", 
     {
       OPENAI_ADMIN_KEY: KEY,
       OPENAI_ACCOUNT_ALIAS: "org-a",
-      OPENAI_API_BASE_URL: "https://fixture.invalid/org"
+      OPENAI_API_BASE_URL: "http://127.0.0.1:9/org"
     },
     cwd,
     stub.preload
@@ -1306,7 +1306,7 @@ test("OpenAI fails closed when legacy default evidence cannot be read", async ()
     {
       OPENAI_ADMIN_KEY: KEY,
       OPENAI_ACCOUNT_ALIAS: "org-a",
-      OPENAI_API_BASE_URL: "https://fixture.invalid/org"
+      OPENAI_API_BASE_URL: "http://127.0.0.1:9/org"
     },
     cwd,
     stub.preload
@@ -1377,7 +1377,7 @@ test("OpenAI retains legacy evidence when current tokens, calls, or components r
       {
         OPENAI_ADMIN_KEY: KEY,
         OPENAI_ACCOUNT_ALIAS: "org-a",
-        OPENAI_API_BASE_URL: "https://fixture.invalid/org"
+        OPENAI_API_BASE_URL: "http://127.0.0.1:9/org"
       },
       cwd,
       stub.preload

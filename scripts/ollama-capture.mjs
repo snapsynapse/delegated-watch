@@ -11,15 +11,14 @@
 //   node scripts/ollama-capture.mjs --endpoint chat < request.json
 
 import { randomUUID } from "node:crypto";
-import { appendFile, mkdir } from "node:fs/promises";
-import { request as httpRequest } from "node:http";
-import { request as httpsRequest } from "node:https";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { appendPrivate } from "./lib/private-file.js";
 import { accountAlias, machineAlias } from "./lib/openai-integrity.js";
 import { localModelSource } from "./lib/local-model-source.js";
 import { localOrigin } from "./lib/origin.js";
 import { dayOf, timezone } from "./lib/profile.js";
+import { RELAY_MAX_BUFFER_BYTES, relayBody, relayRequest } from "./lib/relay-request.js";
 import {
   hashCorrelationKey,
   RECEIPT_SCHEMA_VERSION,
@@ -86,26 +85,14 @@ if (!["http:", "https:"].includes(responseUrl.protocol)) {
 }
 let response;
 try {
-  response = await new Promise((resolveResponse, rejectResponse) => {
-    const send = responseUrl.protocol === "https:" ? httpsRequest : httpRequest;
-    const outgoing = send(responseUrl, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        "content-length": requestBytes.length
-      }
-    });
-    outgoing.once("response", resolveResponse);
-    outgoing.once("error", rejectResponse);
-    outgoing.end(requestBytes);
-  });
+  response = await relayRequest(responseUrl, { headers: {}, body: requestBytes });
 } catch (error) {
   console.error(`Ollama capture: request failed: ${error.message}`);
   process.exit(1);
 }
 
 let usage;
-let responseBytes = [];
+let responseBytes = null;
 let pendingLine = "";
 const decoder = new TextDecoder();
 const isStreaming =
@@ -134,19 +121,19 @@ const inspectUsage = (candidate) => {
     // Never include response content in diagnostics or receipts.
   }
 };
-for await (const chunk of response) {
-  const bytes = Buffer.from(chunk);
-  if (!process.stdout.write(bytes)) {
-    await new Promise((accept) => process.stdout.once("drain", accept));
-  }
-  if (isStreaming) {
-    pendingLine += decoder.decode(bytes, { stream: true });
-    const lines = pendingLine.split("\n");
-    pendingLine = lines.pop() ?? "";
-    for (const line of lines) inspectUsage(line);
-  } else {
-    responseBytes.push(bytes);
-  }
+const inspectLines = (bytes) => {
+  pendingLine += decoder.decode(bytes, { stream: true });
+  const lines = pendingLine.split("\n");
+  // A line longer than any usage record is not one; stop holding it.
+  pendingLine = lines.pop() ?? "";
+  if (pendingLine.length > RELAY_MAX_BUFFER_BYTES) pendingLine = "";
+  for (const line of lines) inspectUsage(line);
+};
+try {
+  responseBytes = await relayBody(response, isStreaming ? { onBytes: inspectLines, buffer: false } : {});
+} catch (error) {
+  console.error(`Ollama capture: the response broke off (${error.code ?? error.name}); its usage is unknown.`);
+  process.exit(1);
 }
 
 if ((response.statusCode ?? 500) < 200 || (response.statusCode ?? 500) >= 300) {
@@ -157,7 +144,7 @@ if ((response.statusCode ?? 500) < 200 || (response.statusCode ?? 500) >= 300) {
 }
 
 if (isStreaming) inspectUsage(pendingLine + decoder.decode());
-else inspectUsage(Buffer.concat(responseBytes).toString("utf8"));
+else inspectUsage(responseBytes?.toString("utf8") ?? "");
 
 if (!usage) {
   console.error(
@@ -197,11 +184,7 @@ if (schemaErrors.length) {
 }
 
 try {
-  await mkdir(dirname(receiptFile), { recursive: true });
-  await appendFile(receiptFile, `${JSON.stringify(receipt)}\n`, {
-    encoding: "utf8",
-    flag: "a"
-  });
+  await appendPrivate(receiptFile, `${JSON.stringify(receipt)}\n`);
 } catch (error) {
   console.error(`Ollama capture: could not append receipt: ${error.message}`);
   process.exit(2);

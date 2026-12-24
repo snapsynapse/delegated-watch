@@ -17,6 +17,7 @@
 
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
+import { withContentPolicy } from "./lib/content-policy.js";
 
 const TEMPLATE = "src/landing.html";
 const CONFIG = "config/site.json";
@@ -219,10 +220,10 @@ const values = {
   AUTHOR_LABEL: escapeAttr(landing.author_label ?? "Snap Synapse")
 };
 
-const page = template.replace(/\{\{([A-Z_]+)\}\}/g, (match, key) => {
+const page = withContentPolicy(template.replace(/\{\{([A-Z_]+)\}\}/g, (match, key) => {
   if (!(key in values)) throw new Error(`${TEMPLATE}: no value for ${match}`);
   return values[key];
-});
+}));
 
 // A token that survived substitution is a literal "{{NAME}}" served to readers.
 // Cheaper to fail here than to find it in a search result.
@@ -231,6 +232,7 @@ if (/\{\{/.test(page)) {
 }
 
 await mkdir(dirname(OUTPUT), { recursive: true });
+// write-ok: the served home page, tracked and public.
 await writeFile(OUTPUT, page);
 console.log(`Built ${OUTPUT} (${(page.length / 1024).toFixed(1)} KB, demo at ${site.demo_path}).`);
 
@@ -255,5 +257,6 @@ const sitemap = [
   "</urlset>",
   ""
 ].join("\n");
+// write-ok: the served sitemap, tracked and public.
 await writeFile(SITEMAP, sitemap);
 console.log(`Built ${SITEMAP} (lastmod ${landing.date_modified}).`);

@@ -55,3 +55,20 @@ test("a Bearer template placeholder is not a credential, but any literal token i
     assert.equal(rule(text), true, text);
   }
 });
+
+test("credentials from the providers and tools in use are recognized, and ordinary labels are not", () => {
+  const x = (count) => "x".repeat(count);
+  const upper = (count) => "X".repeat(count);
+  const jwt = [`eyJ${x(12)}`, `eyJ${x(12)}`, x(20)].join(".");
+  for (const secret of [
+    ...["ghp_", "gho_", "ghs_", "ghu_", "ghr_", "github_pat_", "glpat-", "gsk_", "xai-", "hf_", "xoxb-", "xoxp-", "xapp-", "sk-ant-", "sk-proj-"].map((prefix) => prefix + x(20)),
+    `AKIA${upper(16)}`, `ASIA${upper(16)}`, `AIza${x(35)}`, jwt
+  ]) {
+    assert.deepEqual(privateTextFindings(`key ${secret} end`), ["secret-like token"], secret.slice(0, 6));
+  }
+  assert.deepEqual(privateTextFindings(["-----BEGIN RSA PRIVATE", "KEY-----"].join(" ")), ["private key"]);
+  assert.deepEqual(privateTextFindings(["-----BEGIN PRIVATE", "KEY-----"].join(" ")), ["private key"]);
+  for (const label of ["claude-opus-5-6", "xai/grok-4", "task-force-planning-notes-2026", "machine-0a1b2c3d4e/profile-a1b2c3", "perplexity/sonar", "asia-pacific"]) {
+    assert.deepEqual(privateTextFindings(label), [], label);
+  }
+});

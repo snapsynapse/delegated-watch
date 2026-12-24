@@ -13,7 +13,7 @@ Every `npm run` script in `package.json`, one line each. Each is also documented
 - `npm run dev`: run the local dev server, rebuilding on every request, bound to loopback only.
 - `npm run estimate:chatgpt`: estimate daily ChatGPT usage from an OpenAI account export, at four characters per token.
 - `npm run estimate:claude-chat`: estimate daily claude.ai and Claude Design usage from an account export, at four characters per token, as a floor.
-- `npm run eval:code`: statically check that a failed read is never treated as no evidence.
+- `npm run eval:code`: statically check that a failed read is never treated as no evidence, that files are written owner-only unless the line says why not, and that requests leave only through the two modules that guard them.
 - `npm run eval:dashboard`: check the built dashboard's interpretation controls and its privacy-reduced projections.
 - `npm run eval:served`: check that no dataset content has reached the served tree.
 - `npm run eval`: check dataset invariants such as evidence-backed zero-total rows, placeholder fidelity, and cross-footed totals.
@@ -36,7 +36,7 @@ Every `npm run` script in `package.json`, one line each. Each is also documented
 - `npm run perplexity:capture`: relay one Perplexity request from stdin and capture its usage counters, never the query or answer.
 - `npm run privacy:receipts`: scan retained receipts and labels for private-shaped content.
 - `npm run reconcile:claude`: compare Anthropic API-reported usage against transcript-derived usage and recommend additive or overlapping.
-- `npm run refresh`: extract every surface this machine has, import, export, build, and evaluate your own record in `record/`, starting it on the first run.
+- `npm run refresh`: extract every surface this machine has, check the receipts for private content, import, export, build, and evaluate your own record in `record/`, starting it on the first run.
 - `npm run test`: run the test suite against synthetic fixtures.
 - `npm run typesafe:capture`: relay one TypeSafe request from stdin and capture its usage counters, never the state, questions, or answers.
 - `npm run validate`: validate the dataset file against the schema.

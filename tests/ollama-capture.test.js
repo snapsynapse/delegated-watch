@@ -5,6 +5,7 @@ import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
+import "./support/isolated-identity.mjs";
 import { localModelSource } from "../scripts/lib/local-model-source.js";
 
 const repo = resolve(import.meta.dirname, "..");

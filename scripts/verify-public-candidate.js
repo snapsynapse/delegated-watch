@@ -744,6 +744,7 @@ if (pinning) {
     try {
       // Same directory as the target, so the rename is a same-device atomic
       // replace rather than a copy that can be interrupted half-written.
+      // write-ok: the tracked public inventory.
       await writeFile(temporary, `${JSON.stringify(inventory, null, 2)}\n`);
       await rename(temporary, inventoryPath);
       check("pinned hashes recorded", "ok", `${Object.keys(inventory.pinned).length} hashes written to ${inventoryPath}`);
@@ -777,6 +778,7 @@ console.log(`\n${files.length} candidate files, ${findings.length} findings: ` +
   `${failed.length} fail, ${notEvaluated.length} not evaluated.`);
 
 if (options.json) {
+  // write-ok: a report on public files, where the caller asked for it.
   await writeFile(resolve(options.json), `${JSON.stringify({
     inventory_sha256: inventorySha,
     candidate_dir: candidateDir,

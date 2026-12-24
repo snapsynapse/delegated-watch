@@ -129,6 +129,7 @@ async function main() {
     if (previousStat) previousText = await readFile(producerCopyAbs, "utf8");
     if (previousText !== nextText) {
       await mkdir(dirname(producerCopyAbs), { recursive: true });
+      // write-ok: a file being assembled for publication.
       await writeFile(producerCopyAbs, nextText);
     }
     regenerated = { path: relative(REPO_ROOT, producerCopyAbs), changed: previousText !== nextText };
@@ -152,6 +153,7 @@ async function main() {
       return;
     }
     await mkdir(dirname(destAbs), { recursive: true });
+    // write-ok: a file being assembled for publication.
     await copyFile(srcAbs, destAbs);
     copied.push(destAbs);
   }
@@ -213,6 +215,7 @@ async function main() {
   };
   const manifestAbs = resolve(REPO_ROOT, MANIFEST_PATH);
   await mkdir(dirname(manifestAbs), { recursive: true });
+  // write-ok: the manifest of a public tree.
   await writeFile(manifestAbs, JSON.stringify(manifest, null, 2) + "\n");
 
   console.log(`Assembled public candidate at ${out}`);

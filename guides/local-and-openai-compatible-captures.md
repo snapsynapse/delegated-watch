@@ -15,7 +15,7 @@ Literal
 ```bash
 npm run openai-compatible:capture -- --provider lmstudio < request.json
 ```
-For any other endpoint, pass `--base-url` with `--source`, and `--key-env` naming the variable that holds its key. `--base-url` also overrides a preset's URL, for a runner on another port.
+For any other endpoint, pass `--base-url` with `--source`, and `--key-env` naming the variable that holds its key. A key is sent only over https or to this machine. `--base-url` also overrides a preset's URL, for a runner on another port.
 Streaming requests are refused. Usage arrives in a final chunk only when the request asks for it, and the relay never rewrites a request. Send the request without streaming.
 Direct OpenAI calls are excluded from this capture and are measured through the organization usage report instead, as described in [Organization usage reports](organization-usage-reports.md). That report remains quarantined until its configured scope decision establishes whether it is additive, so exclusion from this capture alone is not a universal no-double-count guarantee.
 ## What it cannot see

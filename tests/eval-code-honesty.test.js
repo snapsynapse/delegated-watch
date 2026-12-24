@@ -121,3 +121,47 @@ test("synthetic, example, and documented-limit counts pass, as do dates and form
   assert.equal(result.status, 0, result.stdout);
   assert.match(result.stdout, /ok\s+usage-literal/);
 });
+
+const both = (body) => ({ "scripts/tool.js": body, "src/app.js": "export const y = 2;\n" });
+
+test("a file written outside the private writer needs a stated reason", async (t) => {
+  for (const line of [
+    'await writeFile("scratch/receipts/new.jsonl", text);',
+    'await fs.appendFile(path, text);',
+    'writeFileSync(path, text, { mode: 0o600 });',
+    'const out = createWriteStream(path);',
+    'const handle = await open(path, "w");',
+    'import { writeFile as save } from "node:fs/promises";',
+    'await writeFile(path, text); // write-ok:'
+  ]) {
+    const result = await scanTree(t, both(`${line}\n`));
+    assert.equal(result.status, 1, line);
+    assert.match(result.stdout, /FAIL\s+unguarded-write\s+scripts\/tool\.js:1/, line);
+  }
+  const allowed = await scanTree(t, both([
+    'import { readFile, writeFile } from "node:fs/promises";',
+    "// write-ok: a tracked public file.",
+    "await writeFile(path, text);",
+    "await writeFile(path, text); // write-ok: a tracked public file.",
+    "await atomicWriteText(path, text);",
+    'const handle = await open(path, "r");',
+    ""
+  ].join("\n")));
+  assert.equal(allowed.status, 0, allowed.stdout);
+});
+
+test("a script cannot open its own way onto the network", async (t) => {
+  for (const line of [
+    'import { request } from "node:https";',
+    'import https from "https";',
+    'const http = await import("node:http");',
+    'const net = require("net");',
+    'import { createServer, request } from "node:http";'
+  ]) {
+    const result = await scanTree(t, both(`${line}\n`));
+    assert.equal(result.status, 1, line);
+    assert.match(result.stdout, /FAIL\s+unguarded-request\s+scripts\/tool\.js:1/, line);
+  }
+  const listening = await scanTree(t, both('import { createServer } from "node:http";\n'));
+  assert.equal(listening.status, 0, listening.stdout);
+});

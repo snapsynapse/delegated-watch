@@ -2,6 +2,31 @@
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 `INTENT.md` carries the decision log: why choices were made. This file records what changed.
 ## [Unreleased]
+### Security
+- Default origin and machine aliases are random instead of derived. They had been the hostname and username, and a hash of the hostname, while `PRIVACY.md` said a label is never read from the system. The first run now generates labels and saves them in `config/identity.json`, which git ignores. A checkout whose receipts or record already use the old labels keeps them, so its store is not counted twice, and says so once.
+- `npm run privacy:receipts` checks the origin labels in each daily row's `by_origin`, and fails on an origin or machine alias derived from this machine's hostname that was neither configured nor kept.
+- The Perplexity and TypeSafe hook records `tool` authority, not `provider`, because it reads text a command printed. It holds a call, or one command's calls together, above 2,000,000 tokens (a limit), and a Perplexity response dated outside the last 24 hours, in a `.held` file the importer never reads. Before, any command that mentioned the provider's host could print a backdated response of any size, and the no-decrease rule then defended the false figure. The importer reports how many receipts are held.
+- When one call is captured by both the relay and the hook, the relay's `provider` receipt stands whatever the order or the hook's count.
+- `config/record.json` accepts a record directory only if git ignores every file the record would hold, judged by where the files would land. A differently cased name such as `Docs/mine`, a symlink into `docs/`, and any unignored directory were accepted before. If yours is now refused, add it to `.gitignore` or `.git/info/exclude`.
+- Requests that carry an admin key refuse redirects. `fetch` drops `Authorization` when a redirect leaves the origin but forwards `x-api-key`, so a redirected Anthropic read handed the key to the other host, and `check:credentials` reported the key as accepted.
+- `ANTHROPIC_API_BASE_URL` and `OPENAI_API_BASE_URL` may name only this machine or the provider's own origin, because an admin key is sent there. The OpenAI-compatible capture refuses to send a key over plain http to another machine.
+- `extract:claude-api` reports a provider error by status, type, and code. It had printed the whole error body, which can echo a masked key.
+- The capture hook no longer stalls on output full of unclosed braces. 120 KB of them had taken 15 seconds, the hook's whole timeout. The scan is bounded, input is capped at 16 MB, and an incomplete scan is reported.
+- The capture relays drop a connection that is silent for 30 minutes and stop buffering a response over 64 MB (limits). The response is still relayed, and no receipt is written.
+- The dev server refuses requests that a browser marks as coming from another site, which could start a build.
+- Every generated page carries a content security policy that runs only the scripts the build wrote, by hash, and allows no network connections, plugins, base changes, or form submissions. It had carried `upgrade-insecure-requests` alone.
+- `npm run refresh` runs the receipt privacy check before the import, so a receipt holding something private stops the run instead of entering the record. The check names the receipt file and line, and works outside a git checkout.
+- The privacy patterns cover GitHub's other token types, GitLab, Hugging Face, Slack, AWS, Google, Groq, and xAI keys, JSON Web Tokens, and private key blocks.
+- New receipt and record files are readable by their owner only (0600, in 0700 directories). They had followed the shell's default, usually readable by every account on the machine. The shipped demo files are unchanged.
+- `SECURITY.md` supports the latest release. It had named 0.3.x, three minor releases behind.
+- CodeQL analyzes the scripts and workflows, Dependabot proposes updates to the pinned Actions, and checkouts no longer leave the job's token in the working tree.
+- `eval:code` fails when a script writes a file outside `scripts/lib/private-file.js` without a stated reason, or imports a network module outside `scripts/lib/relay-request.js`. It found one: the import lock, which holds the hostname, is now created 0600.
+- A test loads both built pages in headless Chrome and fails on a policy violation, a script error, an empty chart, or a request to another host, then confirms an injected script and a connection are blocked. It is skipped without Chrome, except in CI, where that is a failure.
+### Fixed
+- The Perplexity capture reads Agent API responses (`input_tokens`, `output_tokens`, `created_at`), which the hook had refused, and the relay posts a body with `input` to `/v1/agent`. It had posted everything to `/chat/completions`, which Perplexity retired on 2026-09-27.
+### Added
+- The Perplexity and TypeSafe hook records a content-free marker when it sees a call whose usage it cannot read, and `npm run import` reports how many calls may be missing and why. `npm run privacy:receipts` refuses a marker holding anything but a day, a provider, and a listed reason.
+- `TOKEN_DASHBOARD_IDENTITY_FILE` lets several checkouts on one machine share one set of labels.
 ## [0.6.2] - 2026-12-18
 ### Added
 - Add `guides/`, task-level how-to pages for each source family (local agent transcripts, local and OpenAI-compatible captures, organization usage reports, consumer chat exports, Perplexity and TypeSafe capture), a command reference, and a "Reading your record" page on the synthetic dataset. `tests/reading-your-record.test.js` recomputes that page's figures from the shipped dataset.

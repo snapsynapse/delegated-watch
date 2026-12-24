@@ -36,6 +36,7 @@ import { spawnSync } from "node:child_process";
 import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { PRIVATE_DIR, PRIVATE_FILE } from "./lib/private-file.js";
 import { DEFAULT_RECORD_DIR, RECORD_CONFIG, recordPaths } from "./lib/record-paths.js";
 
 const SCRIPTS = dirname(fileURLToPath(import.meta.url));
@@ -55,6 +56,8 @@ const EXTRACT = [
 ];
 // These must all succeed, in order, for the record to be trusted.
 const FINISH = [
+  // Before the import, so a receipt holding something private never enters the record.
+  ["privacy:receipts", "privacy-check-receipts.js"],
   ["import", "import-daily-burn.js"],
   ["export:csv", "export-csv.js"],
   ["build", "build.js"],
@@ -81,6 +84,7 @@ const selected = ([name]) => !skip.has(name) && (!only.size || only.has(name));
 let paths = recordPaths();
 if (paths.mode === "demo") {
   await mkdir(dirname(RECORD_CONFIG), { recursive: true });
+  // write-ok: names a directory and nothing else.
   await writeFile(RECORD_CONFIG, `${JSON.stringify({ dir: DEFAULT_RECORD_DIR }, null, 2)}\n`, { flag: "wx" });
   console.log(`Created ${RECORD_CONFIG}: this checkout now keeps its own record in ${DEFAULT_RECORD_DIR}/, which git ignores.`);
   console.log(`Delete ${RECORD_CONFIG} to go back to the shipped demo.`);
@@ -90,8 +94,9 @@ try {
   await access(paths.dataset);
 } catch (error) {
   if (error.code !== "ENOENT") throw error;
-  await mkdir(paths.dir, { recursive: true });
-  await writeFile(paths.dataset, "[]\n", { flag: "wx" });
+  await mkdir(paths.dir, { recursive: true, mode: PRIVATE_DIR });
+  // write-ok: an empty record, created 0600 and never replacing one.
+  await writeFile(paths.dataset, "[]\n", { flag: "wx", mode: PRIVATE_FILE });
   console.log(`Started an empty record at ${paths.dataset}.`);
 }
 

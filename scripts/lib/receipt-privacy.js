@@ -18,7 +18,13 @@ const TOKEN_COMPONENT_FIELDS = new Set([
   "reasoning_tokens"
 ]);
 const PATTERNS = [
-  ["secret-like token", /\b(?:sk-|pplx-|ghp_|github_pat_)[A-Za-z0-9_-]{16,}\b/],
+  // Keys for the providers this repository talks to, and the credentials most
+  // often pasted by mistake: GitHub, GitLab, Hugging Face, Slack, AWS, Google.
+  ["secret-like token", /\b(?:sk-|pplx-|gh[opsur]_|github_pat_|glpat-|gsk_|xai-|hf_|xox[a-z]-|xapp-)[A-Za-z0-9_-]{16,}/],
+  ["secret-like token", /\b(?:AKIA|ASIA)[A-Z0-9]{16}\b|\bAIza[A-Za-z0-9_-]{35}/],
+  // A JSON Web Token: two base64url JSON objects and a signature.
+  ["secret-like token", /\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]+/],
+  ["private key", /-----BEGIN [A-Z ]*PRIVATE KEY-----/],
   // A template placeholder such as `Bearer ${key}` names a variable, not a
   // credential; any literal token that follows the scheme still matches.
   ["authorization header", /\bBearer\s+(?!\$\{)\S+/i],
@@ -32,7 +38,7 @@ export function privateTextFindings(value) {
   if (typeof value !== "string") return ["expected text"];
   // Claude transcripts use this literal model marker for synthetic events.
   const text = value.replaceAll("<synthetic>", "synthetic");
-  return PATTERNS.filter(([, pattern]) => pattern.test(text)).map(([name]) => name);
+  return [...new Set(PATTERNS.filter(([, pattern]) => pattern.test(text)).map(([name]) => name))];
 }
 
 export function receiptPrivacyFindings(receipt) {

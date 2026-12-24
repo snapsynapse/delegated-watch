@@ -7,6 +7,7 @@ import { mkdir, mkdtemp, readFile, readdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
+import "./support/isolated-identity.mjs";
 import { validateReceiptSchema } from "../scripts/lib/receipt-schema.js";
 
 const repo = resolve(import.meta.dirname, "..");

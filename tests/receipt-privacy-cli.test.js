@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { chmod, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
+import { hostDerivedIdentity } from "../scripts/lib/local-identity.js";
 
 const repo = resolve(import.meta.dirname, "..");
 const command = join(repo, "scripts/privacy-check-receipts.js");
@@ -29,7 +30,9 @@ const receipt = (source = "codex") => ({
   provenance: "synthetic fixture"
 });
 
-const run = (cwd) => spawnSync(process.execPath, [command], { cwd, encoding: "utf8" });
+const run = (cwd) => spawnSync(process.execPath, [command], {
+  cwd, encoding: "utf8", env: { ...process.env, TOKEN_DASHBOARD_IDENTITY_FILE: join(cwd, "identity.json") }
+});
 
 const fixture = async (t) => {
   const root = await mkdtemp(join(tmpdir(), "dw-privacy-cli-"));
@@ -156,4 +159,37 @@ test("absent optional receipt directories pass while bad-type and unreadable inp
   assert.doesNotMatch(`${unreadableResult.stdout}${unreadableResult.stderr}`, new RegExp(secret));
   await chmod(path, 0o600);
   assert.deepEqual(await bytes(unreadable), unreadableBefore);
+});
+
+test("checks by_origin labels and refuses one derived from this machine, without echoing it", async (t) => {
+  const root = await fixture(t);
+  const old = hostDerivedIdentity();
+  const row = (origin) => [{ evidence: "synthetic work", sources: { codex: { tokens: 1, by_origin: { [origin]: 1 } } } }];
+  const dataset = join(root, "public/data/daily-burn.json");
+
+  await writeFile(dataset, JSON.stringify(row("machine/example")));
+  assert.equal(run(root).status, 0);
+
+  await writeFile(dataset, JSON.stringify(row("person@example.com")));
+  const address = run(root);
+  assert.equal(address.status, 1);
+  assert.match(address.stderr, /daily row 1: by_origin: email address/);
+  assert.doesNotMatch(address.stderr, /person@/);
+
+  await writeFile(dataset, JSON.stringify(row(old.origin)));
+  await mkdir(join(root, "receipts"));
+  await writeFile(join(root, "receipts/local.jsonl"), `${JSON.stringify({ ...receipt(), ...old })}\n`);
+  const derived = run(root);
+  assert.equal(derived.status, 1);
+  assert.match(derived.stderr, /daily row 1: origin: derived from this machine's hostname/);
+  assert.match(derived.stderr, /receipts\/local\.jsonl receipt 1: machine_alias: derived from this machine's hostname/);
+  assert.ok(!`${derived.stdout}${derived.stderr}`.includes(old.origin));
+
+  // Kept on purpose, so a store is not counted twice: reported, not refused.
+  await writeFile(join(root, "identity.json"), JSON.stringify({
+    schema_version: 1, ...old, origin_basis: "kept-host-derived", machine_alias_basis: "kept-host-derived"
+  }));
+  const kept = run(root);
+  assert.equal(kept.status, 0, kept.stderr);
+  assert.match(kept.stdout, /3 label\(s\) derived from this machine's hostname are kept/);
 });

@@ -1,0 +1,15 @@
+# The project has no npm dependencies, so the pinned Actions are the only
+# third-party code it runs. Dependabot updates the commit and its tag comment
+# together. The cooldown leaves time for a bad release to be noticed first.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns:
+          - "*"

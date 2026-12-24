@@ -22,8 +22,9 @@ export const PROVIDER_COST_SCHEMA_VERSION = 1;
 // free-text label, so a consumer can tell exactly which provider statement a
 // number came from.
 export const PROVIDER_COST_BASES = new Map([
-  // Perplexity chat/completions `usage.cost.total_cost`, one call. The
-  // response states no currency; Perplexity's pricing documentation states USD.
+  // Perplexity `usage.cost.total_cost`, one call. Perplexity's documentation
+  // states USD; an Agent API response also states it, and a response stating
+  // any other currency is not recorded under this basis.
   ["perplexity_usage_total_cost", { unit: "major", currency_basis: "documented" }],
   // Anthropic Admin API /v1/organizations/cost_report, one UTC day, ungrouped.
   // `amount` is a decimal string in lowest currency units (cents) and the
@@ -342,6 +343,20 @@ export function reconcileReceipts(input) {
       existing.machine_alias !== receipt.machine_alias
     ) {
       errors.push(`${key} conflicts between ${existing._where} and ${receipt._where}`);
+      continue;
+    }
+    // One call can be read twice under different authority: by the relay from
+    // the provider, and by the hook from printed text. The stronger reading
+    // stands whole, whichever came first, so text a command printed can neither
+    // raise a provider's counter nor replace its label.
+    const existingRank = authorityRankOf(existing);
+    const incomingRank = authorityRankOf(receipt);
+    if (
+      existingRank && incomingRank && existingRank !== incomingRank &&
+      (existing.correlation_keys ?? []).length &&
+      JSON.stringify(existing.correlation_keys) === JSON.stringify(receipt.correlation_keys)
+    ) {
+      if (incomingRank > existingRank) bySnapshot.set(key, receipt);
       continue;
     }
     if (dominates(receipt, existing)) {

@@ -17,7 +17,8 @@ await assertNoPendingAcceptance();
 // Usage:
 //   node scripts/export-csv.js [--dry-run | --check]
 
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
+import { atomicWriteText, recordFileMode } from "./lib/private-file.js";
 import { assertDataset } from "./lib/dataset-validation.js";
 import { profile } from "./lib/profile.js";
 import { calendarDay } from "./lib/import-policy.js";
@@ -177,8 +178,8 @@ if (check) {
     `\nDry run: ${rows.length} days -> ${wide.length - 1} wide rows, ${detail.length - 1} detail rows, ${jsonTotal.toLocaleString()} tokens.`
   );
 } else {
-  await writeFile(WIDE_FILE, wideText);
-  await writeFile(DETAIL_FILE, detailText);
+  await atomicWriteText(WIDE_FILE, wideText, recordFileMode());
+  await atomicWriteText(DETAIL_FILE, detailText, recordFileMode());
   console.log(
     `Wrote ${wide.length - 1} rows to ${WIDE_FILE} and ${detail.length - 1} to ${DETAIL_FILE} ` +
       `(${jsonTotal.toLocaleString()} tokens, cross-footed).`

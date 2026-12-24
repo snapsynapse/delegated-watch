@@ -10,6 +10,8 @@ build/
 # clone that holds a real record cannot publish it by committing.
 /record/
 /config/record.json
+# The generated labels for this machine's store. Local to each checkout.
+/config/identity.json
 .DS_Store
 .env
 .env.*

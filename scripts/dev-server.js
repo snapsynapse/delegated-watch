@@ -124,6 +124,14 @@ const server = createServer(async (request, response) => {
     response.end("Unexpected Host header.");
     return;
   }
+  // Every document request runs a build, so a page on another site must not be
+  // able to start one with an image tag or a link. Browsers state where a
+  // request came from; curl and typed addresses are unaffected.
+  if (!["same-origin", "none", undefined].includes(request.headers["sec-fetch-site"])) {
+    response.writeHead(403, { "content-type": "text/plain; charset=utf-8" });
+    response.end("Requests from another site are refused. Type or paste the address instead.");
+    return;
+  }
   if (!request.url || !["GET", "HEAD"].includes(request.method || "")) {
     response.writeHead(405, { allow: "GET, HEAD", "content-type": "text/plain; charset=utf-8" });
     response.end("Method not allowed.");

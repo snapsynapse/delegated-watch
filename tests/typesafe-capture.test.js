@@ -4,6 +4,8 @@ import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
+import "./support/isolated-identity.mjs";
+import { heldFileFor, MAX_HOOK_TOKENS } from "../scripts/lib/hook-capture.js";
 import { reconcileReceipts } from "../scripts/lib/receipt-schema.js";
 
 const repo = resolve(import.meta.dirname, "..");
@@ -109,7 +111,8 @@ test("captures exact counters and records neither state nor answers", async () =
   assert.equal(receipt.tokens, 2908);
   assert.equal(receipt.calls, 1);
   assert.equal(receipt.fidelity, "exact");
-  assert.equal(receipt.authority, "provider");
+  // Read from printed text, not from the provider.
+  assert.equal(receipt.authority, "tool");
   assert.equal(receipt.surface, "api");
   assert.equal(receipt.capture_method, "tool_result_capture");
   assert.match(receipt.snapshot_key, /^typesafe:[a-f0-9]{64}$/);
@@ -212,6 +215,7 @@ test("the same call captured by hook and relay reconciles to one API inference",
   const { receipts: reconciled, errors } = reconcileReceipts(receipts);
   assert.deepEqual(errors, []);
   assert.equal(reconciled.length, 1);
+  assert.equal(reconciled[0].authority, "provider");
   assert.equal(reconciled[0].tokens, 100);
   assert.equal(reconciled[0].surface, "api");
 });
@@ -264,4 +268,31 @@ test("malformed hook envelopes use a fixed content-free diagnostic", async () =>
   assert.equal(result.status, 0);
   assert.equal(result.stderr, "TypeSafe capture: hook envelope was not valid JSON.\n");
   assert.deepEqual(await receiptsIn(receiptFile), []);
+});
+
+test("the hook holds a call over the token limit for review", async () => {
+  const receiptFile = await scratch();
+  const result = await runHook({
+    receiptFile,
+    envelope: curl([
+      JSON.stringify(evaluation({ input_tokens: MAX_HOOK_TOKENS, output_tokens: 1 })),
+      JSON.stringify(evaluation({ input_tokens: 10, output_tokens: 2 }))
+    ].join("\n"))
+  });
+  assert.equal(result.status, 0);
+  assert.match(result.stderr, /TypeSafe capture: receipt held for review, not importable/);
+  assert.deepEqual((await receiptsIn(receiptFile)).map((receipt) => receipt.tokens), [12]);
+  assert.equal((await receiptsIn(heldFileFor(receiptFile))).length, 1);
+});
+
+test("a call whose usage cannot be read leaves a content-free marker", async () => {
+  const receiptFile = join(await mkdtemp(join(tmpdir(), "typesafe-missed-")), "receipts.jsonl");
+  const envelope = (command) => ({ tool_input: { command }, tool_response: { stdout: "private-marker-text" } });
+  await runHook({ receiptFile, envelope: envelope("grep api.typesafe.ai notes.md") });
+  await runHook({ receiptFile, envelope: envelope("curl -s https://api.typesafe.ai/v1/answers") });
+  const lines = (await readFile(`${receiptFile}.missed`, "utf8")).trim().split("\n");
+  assert.equal(lines.length, 1);
+  const { date, ...rest } = JSON.parse(lines[0]);
+  assert.match(date, /^\d{4}-\d{2}-\d{2}$/);
+  assert.deepEqual(rest, { schema_version: 1, provider: "typesafe", reason: "no_usage" });
 });

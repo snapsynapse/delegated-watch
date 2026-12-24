@@ -43,8 +43,9 @@
 // cannot be read or has an unexpected shape leaves the previous file
 // untouched and exits 3, because the usage it holds is unknown, not zero.
 
-import { readFile, readdir, mkdir, writeFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
+import { atomicWriteText } from "./lib/private-file.js";
 import { accountAlias } from "./lib/openai-integrity.js";
 import { hashCorrelationKey, RECEIPT_SCHEMA_VERSION, validateReceiptSchema } from "./lib/receipt-schema.js";
 
@@ -306,7 +307,6 @@ if (dryRun) {
   process.stdout.write(jsonl);
   console.log(`Dry run: ${summary}`);
 } else {
-  await mkdir("scratch/receipts", { recursive: true });
-  await writeFile(OUTPUT, jsonl);
+  await atomicWriteText(OUTPUT, jsonl);
   console.log(`Wrote ${summary} -> ${OUTPUT}`);
 }

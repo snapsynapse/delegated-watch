@@ -15,8 +15,9 @@
 // Paths are relative to the working directory, like the receipt inboxes,
 // because every command runs from the repository root.
 
-import { readFileSync } from "node:fs";
-import { isAbsolute, normalize } from "node:path";
+import { spawnSync } from "node:child_process";
+import { existsSync, lstatSync, readFileSync, realpathSync } from "node:fs";
+import { basename, dirname, isAbsolute, join, normalize, relative, resolve, sep } from "node:path";
 
 export const RECORD_CONFIG = "config/record.json";
 export const DEFAULT_RECORD_DIR = "record";
@@ -34,16 +35,83 @@ const DEMO = {
   dashboard: null
 };
 
-// A record directory must stay out of every tracked or served location.
-export function assertRecordDir(dir) {
-  const clean = normalize(String(dir ?? "")).replace(/\/+$/, "");
-  if (!clean || clean === "." || isAbsolute(clean) || clean.startsWith("..")) {
-    throw new Error(`${RECORD_CONFIG}: dir must be a relative directory inside the repository, got ${JSON.stringify(dir)}`);
-  }
-  for (const tracked of ["docs", "public", "config", "scripts", "src", "tests", "fixtures", "candidate"]) {
-    if (clean === tracked || clean.startsWith(`${tracked}/`)) {
-      throw new Error(`${RECORD_CONFIG}: dir ${JSON.stringify(dir)} is inside ${tracked}/, which is tracked or served`);
+// The files a record holds, by role. assertRecordDir asks git about each one.
+const recordFiles = (dir) => ({
+  dataset: `${dir}/daily-burn.json`,
+  manifest: `${dir}/evidence-manifest.json`,
+  githubSummary: `${dir}/github-summary.json`,
+  csvDaily: `${dir}/daily-burn.csv`,
+  csvDetail: `${dir}/daily-burn-detail.csv`,
+  intervals: `${dir}/observed-intervals.json`,
+  knownActivity: `${dir}/known-activity.json`,
+  dashboard: `${dir}/index.html`
+});
+
+const TRACKED_DIRS = ["docs", "public", "config", "scripts", "src", "tests", "fixtures", "candidate"];
+
+// The path a write to `path` would really land on: symlinks resolved and, on a
+// case-insensitive filesystem, the case the directory has on disk. Parts that
+// do not exist yet are kept as given.
+const landingPath = (path) => {
+  const missing = [];
+  for (let current = resolve(path); ; current = dirname(current)) {
+    try {
+      return join(realpathSync.native(current), ...missing);
+    } catch (error) {
+      if (error.code !== "ENOENT" || dirname(current) === current) throw error;
+      // A dangling symlink also reads as ENOENT, but a write would follow it.
+      if (lstatSync(current, { throwIfNoEntry: false })) {
+        throw new Error(`${current} is a symlink to a missing target`);
+      }
+      missing.unshift(basename(current));
     }
+  }
+};
+
+export const insideGit = (root) => {
+  for (let current = root; ; current = dirname(current)) {
+    if (existsSync(join(current, ".git"))) return true;
+    if (dirname(current) === current) return false;
+  }
+};
+
+// Git's own answer for every record file, so any ignore rule counts and a file
+// that is already tracked does not. Anything but "all ignored" is a refusal,
+// including git being missing or failing: unknown is not safe.
+const ignoredByGit = (root, dir) => {
+  const files = Object.values(recordFiles(dir));
+  const result = spawnSync("git", ["check-ignore", "--", ...files], { cwd: root, encoding: "utf8" });
+  return result.status === 0 && result.stdout.split("\n").filter(Boolean).length === files.length;
+};
+
+// A record directory must stay out of every tracked or served location, judged
+// by where its files would land rather than by how the name is spelled. Inside
+// a git checkout git must also ignore it, because an unignored record is one
+// `git add` away from being published.
+export function assertRecordDir(dir) {
+  const refuse = (reason) => {
+    throw new Error(`${RECORD_CONFIG}: dir ${JSON.stringify(dir)} ${reason}`);
+  };
+  const clean = normalize(String(dir ?? "")).replace(/\/+$/, "");
+  if (!clean || clean === "." || isAbsolute(clean) || clean === ".." || clean.startsWith("../")) {
+    refuse("must be a relative directory inside the repository");
+  }
+  const root = realpathSync.native(".");
+  let landing;
+  try {
+    landing = relative(root, landingPath(clean));
+  } catch (error) {
+    refuse(`could not be resolved: ${error.message}`);
+  }
+  if (!landing || isAbsolute(landing) || landing === ".." || landing.startsWith(`..${sep}`)) {
+    refuse("must be a relative directory inside the repository, and it resolves elsewhere");
+  }
+  for (const path of [clean, landing]) {
+    const top = path.split(/[\\/]/)[0].toLowerCase();
+    if (TRACKED_DIRS.includes(top)) refuse(`is inside ${top}/, which is tracked or served`);
+  }
+  if (insideGit(root) && !ignoredByGit(root, landing)) {
+    refuse(`is not ignored by git, so committing could publish the record. Use "${DEFAULT_RECORD_DIR}", or add the directory to .gitignore or .git/info/exclude`);
   }
   return clean;
 }
@@ -64,14 +132,7 @@ export function recordPaths() {
   return (cached = {
     mode: "record",
     dir,
-    dataset: `${dir}/daily-burn.json`,
-    manifest: `${dir}/evidence-manifest.json`,
-    githubSummary: `${dir}/github-summary.json`,
-    csvDaily: `${dir}/daily-burn.csv`,
-    csvDetail: `${dir}/daily-burn-detail.csv`,
-    intervals: `${dir}/observed-intervals.json`,
-    knownActivity: `${dir}/known-activity.json`,
-    dashboard: `${dir}/index.html`
+    ...recordFiles(dir)
   });
 }
 

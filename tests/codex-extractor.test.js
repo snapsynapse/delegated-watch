@@ -4,6 +4,7 @@ import { appendFile, chmod, mkdir, mkdtemp, readFile, readdir, rm, writeFile } f
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
+import "./support/isolated-identity.mjs";
 import { zstdCompressSync } from "node:zlib";
 import { reconcileReceipts, validateReceiptSchema } from "../scripts/lib/receipt-schema.js";
 

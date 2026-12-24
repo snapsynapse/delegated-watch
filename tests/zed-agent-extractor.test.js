@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
+import "./support/isolated-identity.mjs";
 import { zstdCompressSync } from "node:zlib";
 import { validateReceiptSchema } from "../scripts/lib/receipt-schema.js";
 
