@@ -150,6 +150,19 @@ const validUsage = (usage) =>
   typeof usage === "object" && !Array.isArray(usage) &&
   USAGE_COUNTERS.every((field) => usage[field] == null || (Number.isSafeInteger(usage[field]) && usage[field] >= 0));
 let malformedUsage = 0;
+// After an automatic compaction Claude Code can copy the last assistant record
+// into a new transcript with every counter set to 0, under the same request id
+// and the same timestamp. A copy like that is not a later measurement of the
+// request, so it never displaces real counters, and real counters always
+// displace it, whatever the timestamps and whichever file is read first.
+// Between two records of the same kind the latest write still wins: a streamed
+// turn rewrites one request under partial counts before it settles.
+const allZero = (usage) => USAGE_COUNTERS.every((field) => !usage[field]);
+const replaces = (usage, timestamp, previous) => {
+  const zero = allZero(usage);
+  if (zero !== allZero(previous.usage)) return !zero;
+  return timestamp > previous.timestamp;
+};
 
 for (const finding of findings) {
   for await (const file of walkJsonl(finding.dir, finding)) {
@@ -183,7 +196,7 @@ for (const finding of findings) {
       const id = requestId ?? entry.uuid ?? `${file}:${entry.timestamp}`;
       const key = `${finding.source}|${id}`;
       const previous = chosen.get(key);
-      if (previous && previous.timestamp >= entry.timestamp) continue;
+      if (previous && !replaces(usage, entry.timestamp, previous)) continue;
       chosen.set(key, {
         source: finding.source,
         timestamp: entry.timestamp,

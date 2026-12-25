@@ -2,6 +2,11 @@
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 `INTENT.md` carries the decision log: why choices were made. This file records what changed.
 ## [Unreleased]
+### Upgrading
+- Both fixes below can raise past days. Run `npm run extract:codex` and `npm run extract:claude-code` again, then `npm run import`. Usage whose transcripts or rollouts have already been deleted cannot be recovered.
+### Fixed
+- `npm run extract:codex` counts remote compaction requests. On OpenAI models a compaction is an API response that no `token_count` event reports, so it was missed. Newer rollouts log every response as a top-level `token_usage_record`; one that no `token_count` in the same rollout reports is now counted, once per session, running thread total and usage. Codex's own `thread_token_usage` includes these responses. On one real store this added 481 responses and just under 1% to the Codex total.
+- `npm run extract:claude-code` no longer lets a zeroed copy of a request replace its real counters. After an automatic compaction Claude Code can copy the last assistant record into a new transcript with every counter set to 0, under the same request id and timestamp, so which file was read first decided whether the usage survived. An all-zero record now never replaces real counters, and real counters always replace it. A request whose only record is all zero is still no usage.
 ## [0.7.0] - 2026-12-23
 ### Upgrading from 0.6.x
 - A checkout that already holds receipts or a record keeps its old labels, and says so once. Set `TOKEN_DASHBOARD_IDENTITY_FILE` if several checkouts share one machine's stores.

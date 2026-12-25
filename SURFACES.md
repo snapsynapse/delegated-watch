@@ -126,7 +126,7 @@ The dashboard's source mix shows this axis: each source is tagged with the autho
 | Source id | Surface | Best achievable state | Status | Basis |
 |---|---|---|---|---|
 | `ollama` | Local inference relayed through the shipped capture | Exact | Shipped | `scripts/ollama-capture.mjs`; counters come from the response, one receipt per call |
-| `claude_code`, `claude_cowork` | Claude Code and desktop agent sessions, local transcripts | Exact | Shipped | `DATA_CONTRACT.md` dedupe key `requestId`, latest timestamp wins |
+| `claude_code`, `claude_cowork` | Claude Code and desktop agent sessions, local transcripts | Exact | Shipped | `DATA_CONTRACT.md` dedupe key `requestId`, latest timestamp wins, zeroed copies ignored |
 | `perplexity_api` | Perplexity API, captured at call time | Exact | Shipped | `scripts/perplexity-capture.mjs`; counters from each Agent API or older chat/completions response, deduped by the response's own id, so a call captured twice counts once |
 | `typesafe_api` | TypeSafe API, captured at call time | Exact | Shipped | `scripts/typesafe-capture.mjs`; no request id is exposed ([System One response schema](https://docs.typesafe.ai/api/system-one.md), checked 2026-11-24), so receipts key on a SHA-256 of the canonical response |
 | generic | Any source exposing a cumulative snapshot | Exact | Documented | `DATA_CONTRACT.md` `snapshot_key` dominance rules |
@@ -134,7 +134,7 @@ The dashboard's source mix shows this axis: each source is tagged with the autho
 | n/a | Gemini, Vertex, xAI APIs | Exact | Reported (2026-09-22) | Secondary research: per-request usage metadata. No source id yet |
 | n/a | Azure OpenAI, Bedrock | Exact for consumption, coarser per request | Reported (2026-09-22) | Secondary research: cloud billing and service telemetry are authoritative for consumption; per-request token detail generally needs client-side or gateway instrumentation |
 | n/a | Gateways and observability layers: LiteLLM, OpenRouter, Helicone, Langfuse | Exact for everything that traversed them | Reported (2026-09-22) | Secondary research: request-level records with a stable identity, covering every provider behind the layer and nothing that bypassed it. Highest-yield extractor target per `ROADMAP.md` item 5 |
-| `codex` | Codex CLI and IDE | Exact | Shipped | `scripts/extract-codex.js`; cumulative token_count snapshots per rollout |
+| `codex` | Codex CLI and IDE | Exact | Shipped | `scripts/extract-codex.js`; cumulative token_count snapshots per rollout, plus remote compactions from `token_usage_record` |
 | `cline`, `roo_code`, `kilo`, `snapdev` | Cline-family VS Code agent extensions | Exact | Shipped | `scripts/extract-vscode-agents.js`; settled api_req_started counters per task, convention decided per record |
 | `chatgpt`, `claude_chat`, `claude_design` | Consumer chat products with a content export | Estimated | Shipped | `scripts/estimate-chatgpt.js` and `scripts/estimate-claude-chat.js`; four characters per token over the exported content. No counter exists, and re-sent context is not modeled, so each is a floor |
 | `gemini`, `grok`, `perplexity_chat` | Consumer chat products | Dates only, pending evidence of a counter | Reported (2026-09-22) | Secondary research: consumer subscriptions generally report quotas, message windows, or credits rather than authoritative token totals. That makes Dates only the working assumption and Exact the claim requiring evidence, which inverts the burden of proof for this row group. Unconfirmed per product |

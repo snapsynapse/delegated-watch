@@ -16,6 +16,13 @@
 // provenance. A copied fork's structurally verified inherited prefix is counted
 // through its parent only; referenced forks keep only their local events here.
 //
+// A remote compaction is an API response too, and on OpenAI models no
+// token_count event carries it. Newer rollouts log every response as a
+// top-level token_usage_record, so one whose usage no token_count in the same
+// rollout reports as last_token_usage is a response this reader would otherwise
+// miss. It is counted once, by session, running thread total and usage; one that
+// a token_count already carries is left to that event.
+//
 // Usage:
 //   node scripts/extract-codex.js [--sessions DIR (--tag ORIGIN | --local-store)]
 //     [--since YYYY-MM-DD] [--dry-run]
@@ -220,6 +227,8 @@ const days = new Map();
 let usageEvents = 0;
 let duplicateEvents = 0;
 let inheritedEvents = 0;
+let compactionEvents = 0;
+const countedCompactions = new Set();
 let counterResets = 0;
 let malformedInteriorRecords = 0;
 let incompleteFinalRecords = 0;
@@ -242,6 +251,7 @@ for (const { path, finding } of uniqueRollouts) {
   finding.files += 1;
   const records = [];
   const tokenEvents = [];
+  const usageRecords = [];
   let metadata = null;
   let metadataRecordIndex = null;
   let currentModel = null;
@@ -271,6 +281,31 @@ for (const { path, finding } of uniqueRollouts) {
       continue;
     }
 
+    if (entry.type === "token_usage_record") {
+      const recorded = entry.payload?.usage;
+      if (!recorded) continue;
+      const running = entry.payload.thread_token_usage;
+      if (
+        !validCounters(recorded) || (running != null && !validCounters(running)) ||
+        !entry.timestamp || !Number.isFinite(Date.parse(entry.timestamp))
+      ) {
+        malformedInteriorRecords += 1;
+        continue;
+      }
+      usageRecords.push({
+        recordIndex,
+        timestamp: entry.timestamp,
+        usage: recorded,
+        model: typeof entry.payload.model === "string" && entry.payload.model ? entry.payload.model : currentModel,
+        identity: [
+          entry.payload.session_id ?? entry.payload.thread_id ?? "",
+          running ? usageSignature(running) : "",
+          usageSignature(recorded)
+        ].join("|")
+      });
+      continue;
+    }
+
     if (entry.payload?.type !== "token_count" || !entry.timestamp) continue;
     const usage = entry.payload.info?.last_token_usage;
     const cumulative = entry.payload.info?.total_token_usage;
@@ -283,9 +318,14 @@ for (const { path, finding } of uniqueRollouts) {
     tokenEvents.push({ recordIndex, timestamp: entry.timestamp, usage, cumulative, model: currentModel });
   }
 
+  // Every response a token_count reports is already counted from that event,
+  // duplicates and inherited copies included, so those records are set aside
+  // against all of this rollout's token_count events, not only the counted ones.
+  const reported = new Set(tokenEvents.map((event) => usageSignature(event.usage)));
   rollouts.push({
     records,
     tokenEvents,
+    compactions: usageRecords.filter((record) => !reported.has(usageSignature(record.usage))),
     metadata,
     metadataRecordIndex,
     coverageReasons: new Set(),
@@ -391,6 +431,39 @@ for (const rollout of rollouts) {
   rollout.copiedPrefixVerified = true;
 }
 
+// One counted API response into its day.
+const countResponse = async (rollout, { timestamp, usage, model, wasReset, compaction = false }) => {
+  const date = await dayOf(timestamp);
+  if (since && date < since) return;
+
+  const input = usage.input_tokens ?? 0;
+  const cachedInput = usage.cached_input_tokens ?? 0;
+  const output = usage.output_tokens ?? 0;
+  const day = days.get(date) ?? {
+    date,
+    tokens: 0,
+    calls: 0,
+    cachedInput: 0,
+    counterResets: 0,
+    models: new Set(),
+    coverageReasons: new Set(),
+    copiedPrefixVerified: false,
+    tokenComponents: {},
+    unavailableTokenComponents: new Set(),
+    compactions: 0
+  };
+  day.tokens += Math.max(0, input - cachedInput) + output;
+  day.cachedInput += cachedInput;
+  if (wasReset) day.counterResets += 1;
+  if (compaction) day.compactions += 1;
+  day.calls += 1;
+  if (model) day.models.add(model);
+  addTokenComponents(day, usage);
+  for (const reason of rollout.coverageReasons) day.coverageReasons.add(reason);
+  if (rollout.copiedPrefixVerified) day.copiedPrefixVerified = true;
+  days.set(date, day);
+};
+
 for (const rollout of rollouts) {
   let lastCumulativeSignature = null;
   let lastCumulativeTotal = null;
@@ -415,34 +488,23 @@ for (const rollout of rollouts) {
     }
     if (wasReset) counterResets += 1;
     usageEvents += 1;
-
-    const date = await dayOf(timestamp);
-    if (since && date < since) continue;
-
-    const input = usage.input_tokens ?? 0;
-    const cachedInput = usage.cached_input_tokens ?? 0;
-    const output = usage.output_tokens ?? 0;
-    const day = days.get(date) ?? {
-      date,
-      tokens: 0,
-      calls: 0,
-      cachedInput: 0,
-      counterResets: 0,
-      models: new Set(),
-      coverageReasons: new Set(),
-      copiedPrefixVerified: false,
-      tokenComponents: {},
-      unavailableTokenComponents: new Set()
-    };
-    day.tokens += Math.max(0, input - cachedInput) + output;
-    day.cachedInput += cachedInput;
-    if (wasReset) day.counterResets += 1;
-    day.calls += 1;
-    if (model) day.models.add(model);
-    addTokenComponents(day, usage);
-    for (const reason of rollout.coverageReasons) day.coverageReasons.add(reason);
-    if (rollout.copiedPrefixVerified) day.copiedPrefixVerified = true;
-    days.set(date, day);
+    await countResponse(rollout, { timestamp, usage, model, wasReset });
+  }
+  for (const { recordIndex, timestamp, usage, model, identity } of rollout.compactions) {
+    if (recordIndex >= inheritedStart && recordIndex < inheritedEnd) {
+      inheritedEvents += 1;
+      continue;
+    }
+    // A resumed or forked rollout can repeat the record outside a verified
+    // prefix. The same session, running total and usage is the same response.
+    if (countedCompactions.has(identity)) {
+      duplicateEvents += 1;
+      continue;
+    }
+    countedCompactions.add(identity);
+    usageEvents += 1;
+    compactionEvents += 1;
+    await countResponse(rollout, { timestamp, usage, model, wasReset: false, compaction: true });
   }
 }
 
@@ -474,7 +536,8 @@ for (const day of [...days.values()].sort((a, b) => a.date.localeCompare(b.date)
       `Codex rollout token_count; ${cachedInputProvenance}; adjacent cumulative snapshots deduped` +
       (day.copiedPrefixVerified ? `; lineage-confirmed copied-fork prefixes excluded` : "") +
       (day.coverageReasons.size ? `; unverified fork evidence retained` : "") +
-      (day.counterResets ? `; ${day.counterResets} counter resets observed` : "")
+      (day.counterResets ? `; ${day.counterResets} counter resets observed` : "") +
+      (day.compactions ? `; ${day.compactions} remote compaction response(s) counted from token_usage_record` : "")
   };
   if (day.coverageReasons.size) {
     receipt.coverage = "incomplete";
@@ -504,7 +567,7 @@ for (const finding of findings) {
 const summary =
   `${uniqueRollouts.length} rollout file(s), ${usageEvents} usage events, ` +
   `${duplicateEvents} duplicates skipped, ${inheritedEvents} inherited fork events skipped, ` +
-  `${counterResets} counter resets`;
+  `${counterResets} counter resets, ${compactionEvents} remote compaction response(s) counted`;
 if (malformedInteriorRecords) {
   console.error(
     `ERROR: ${malformedInteriorRecords} malformed interior Codex JSONL record(s) made coverage incomplete.`
