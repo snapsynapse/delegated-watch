@@ -12,4 +12,4 @@ Every page here uses synthetic examples only. None of them holds anyone's real u
 - [Reading your record](reading-your-record.md): what the dashboard answers and the decision each answer informs, shown on the synthetic dataset.
 - [Commands](commands.md): every `npm run` script, one line each.
 ## Where the limits are
-[SURFACES.md](../SURFACES.md) is the one list of every surface: what ships, how each was verified, what is planned, and what cannot be counted. Each guide links the rows that apply to it.
+[SURFACES.md](../SURFACES.md) is the one list of every surface: what ships, how each was verified, what was not built, and what cannot be counted. Each guide links the rows that apply to it.

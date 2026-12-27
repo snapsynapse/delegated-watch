@@ -137,7 +137,7 @@ The [guides](guides/README.md) take it from there, one per kind of source:
 - [Commands](guides/commands.md): every `npm run` script, one line each.
 For any other source, write receipts to the contract in `DATA_CONTRACT.md` and run `npm run import` against them. Writing an extractor for a service that is not yet supported is covered in `CONTRIBUTING.md`.
 ## Roadmap
-What is planned, in priority order, and what has been decided against permanently, is in [ROADMAP.md](ROADMAP.md).
+What was not built, where to start on each item, and what has been decided against permanently, is in [ROADMAP.md](ROADMAP.md).
 ## Status
 0.7.0. This release fixes the findings of a December 2026 security audit. Default machine labels are random, admin keys never follow a redirect, hook captures that look implausible wait for review, and a call the hook could not count is reported rather than lost. Read the upgrade notes in `CHANGELOG.md` before updating from 0.6.x. The importer holds back the week in progress by default, and personal records stay local unless their owner elects to publish them.
 ## Contributing

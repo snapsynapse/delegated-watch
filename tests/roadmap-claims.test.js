@@ -1,8 +1,9 @@
-// ROADMAP.md lists only what is not delivered yet, and several of its items
-// make checkable claims about the code. Each test below pins one claim, so
-// the day a gap closes, this file fails and names the roadmap text to update.
-// A roadmap that still lists delivered work, or misstates what is missing,
-// misleads every reader who plans from it.
+// ROADMAP.md lists only what was not built, and several of its items make
+// checkable claims about the code. Each test below pins one claim, so the day
+// a gap closes, this file fails and names the roadmap text to update. Active
+// development ends with 1.0.0, which makes this more important, not less: the
+// roadmap is the resume guide, and one that lists built work, or misstates
+// what is missing, misleads whoever picks the project up.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
@@ -82,22 +83,38 @@ test("item 2: nothing captures known activity automatically yet", async () => {
   assert.match(await read("DATA_CONTRACT.md"), /`config\/known-activity\.json` is the third option/);
 });
 
-test("the surface list: what it calls planned is planned, and has no extractor", async () => {
+test("the surface list: what it calls not built has no extractor", async () => {
   for (const name of ["OpenCode", "Amp", "Factory Droid", "Kimi CLI", "Grok Build CLI"]) {
-    assert.match(surfaceRow(name), /\| Planned \|/, `${name} is no longer Planned in SURFACES.md`);
+    assert.match(surfaceRow(name), /\| Not built \|/, `${name} is no longer Not built in SURFACES.md`);
     const slug = name.toLowerCase().replace(/ (cli|build cli)$/, "").replace(/ /g, "-");
     const named = new RegExp(`(^|[-_.])${slug}([-_.]|$)`);
     assert.ok(!scripts.some((script) => named.test(script)), `an extractor for ${name} exists: update ROADMAP.md`);
   }
   for (const name of ["Gemini API, Vertex AI, AI Studio", "Azure OpenAI", "Amazon Bedrock", "LiteLLM, Helicone, Langfuse"]) {
-    assert.match(surfaceRow(name), /\| Planned \|/, `${name} is no longer Planned in SURFACES.md`);
+    assert.match(surfaceRow(name), /\| Not built \|/, `${name} is no longer Not built in SURFACES.md`);
   }
   // OpenRouter: per-call ships through the OpenAI-compatible capture; the
   // account-wide usage API does not.
-  assert.match(surfaceRow("OpenRouter"), /Ships per call; account-wide Planned/);
+  assert.match(surfaceRow("OpenRouter"), /Ships per call; account-wide Not built/);
   assert.match(await read("scripts/openai-compatible-capture.mjs"), /openrouter: \{ baseUrl:/);
   assert.ok(!scripts.some((script) => /openrouter/.test(script)), "an OpenRouter usage extractor exists: update ROADMAP.md");
   assert.match(surfaceRow("Cline"), /not yet counted/, "Cline is counted now: update ROADMAP.md item 1 of the surface list");
+});
+
+test("every unbuilt item says where to start", () => {
+  for (const number of [1, 2, 3, 4, 5, 6]) {
+    assert.match(section(number), /Where to start: /, `ROADMAP.md item ${number} does not say where to start`);
+  }
+  const queue = roadmap.slice(roadmap.indexOf("## Immediate accounting integrity queue"), roadmap.indexOf("## First: every surface"));
+  for (const bullet of queue.split("\n").filter((line) => line.startsWith("- **"))) {
+    assert.match(bullet, /Where to start: |The design record is /, `an integrity item does not say where to start: ${bullet.slice(0, 60)}`);
+  }
+});
+
+test("the retention warning and the sub-agent marker the roadmap describes do not exist yet", async () => {
+  assert.deepEqual(await scriptsMatching(/cleanupPeriodDays/), [], "a retention warning exists: update ROADMAP.md");
+  assert.doesNotMatch(await read("scripts/extract-claude-code.js"), /stop_reason/, "the reader looks at stop reasons: update ROADMAP.md");
+  assert.match(surfaceRow("Claude Code"), /sub-agent output is a floor/);
 });
 
 test("the surface list: validation still covers only the shipped synthetic dataset", async () => {

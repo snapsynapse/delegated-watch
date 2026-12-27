@@ -2,12 +2,12 @@
 Every place delegated work happens, and what can be recovered from each. This file is the authoritative list; the home page links it from the FAQ.
 A surface is where the interaction happened. A provider is whose model answered. They are separate dimensions: an IDE extension is a surface, and the model behind it is a provider. One provider reaches you through several surfaces, and one surface routes to several providers.
 ## Supported services
-Every agentic surface this project knows about, in one list: what ships today, what is planned next and how, what is still being researched, and what can never be counted. The target is every surface; this list says honestly where the release stands against it. The detailed register further down gives the recovery state and evidence for each source id.
+Every agentic surface this project knows about, in one list: what ships, what was not built and how it could be, where no counter was found, and what can never be counted. The target was every surface; this list says honestly where the release stands against it. The detailed register further down gives the recovery state and evidence for each source id.
 
 Status:
 - **Ships**: an extractor, estimator, or capture is in this release. Run it now.
-- **Planned**: the evidence is known to exist and the method is decided; it is on `ROADMAP.md`.
-- **Researching**: no script-readable counter has been found yet. Evidence that one exists moves the row to Planned.
+- **Not built**: the evidence is known to exist and the method is decided, and no reader was written. `ROADMAP.md` says where to start.
+- **No counter found**: no script-readable counter had been found when work stopped. Evidence that one exists moves the row to Not built.
 - **Not recoverable**: checked, and the surface keeps no usage anywhere a client can read.
 - **Not countable**: no extractor can recover a token figure, for the structural reasons below.
 
@@ -19,24 +19,24 @@ Verification, for rows that ship. Only the first level means this release has co
 
 The Checked column gives the date of the last such run and the version of the tool it was run against. A reader goes stale silently when its tool changes how it records usage, so an old date is a reason to check again before trusting the row, and an empty cell means the row has never been run against a real install. "The 2026-12-24 check" below says what was run and what it found.
 
-Every verification so far was on macOS. Windows and Linux store locations follow each tool's documented conventions and are untested. Planned surfaces are installed and tested before they ship, per `ROADMAP.md`.
+Every verification so far was on macOS. Windows and Linux store locations follow each tool's documented conventions and are untested. A surface marked Not built must be installed and tested before it ships, per `ROADMAP.md`.
 
 ### Coding agents and CLIs
 
 | Surface | Evidence, and how to run it | Fidelity | Status | Verification | Checked |
 |---|---|---|---|---|---|
-| Claude Code | Local transcripts, `npm run extract:claude-code` | Exact | Ships | Real data | 2026-12-24, Claude Code 2.1.358 |
+| Claude Code | Local transcripts, `npm run extract:claude-code` | Exact; sub-agent output is a floor on sessions from June to October 2026 | Ships | Real data | 2026-12-24, Claude Code 2.1.358 |
 | Codex CLI and IDE | Local rollout files, `npm run extract:codex` | Exact | Ships | Real data | 2026-12-24, Codex 0.172.0 |
 | goose, and the local models it runs | Local usage ledger, `npm run extract:goose` | Exact | Ships | Real data | 2026-12-24, goose 1.62.0, with `--cache-convention exclusive` |
 | Gemini CLI | Local chat sessions, `npm run extract:gemini-cli` | Exact | Ships | Tool's own code (0.58.0) | 2026-12-24, Gemini CLI 0.58.0: store read, no reply with token counts |
 | Qwen Code | Local chat sessions in Gemini CLI's format, `npm run extract:gemini-cli` | Exact | Ships | Synthetic | |
 | GitHub Copilot CLI | Session state, increase at each session end, `npm run extract:copilot-cli` | Exact per session | Ships | Tool's own code (SDK 1.0.73) | 2026-12-24: no session store on the machine |
-| OpenCode | Local session store under its data directory | Exact | Planned | | |
-| Amp | Local thread store | Exact | Planned | | |
-| Factory Droid | Local session logs | Exact | Planned | | |
-| Kimi CLI | Local session logs | Exact | Planned | | |
-| Grok Build CLI | Local session logs | Exact | Planned | | |
-| Crush, Aider, Warp, Kiro | No persisted per-request counter found | Unassessed | Researching | | |
+| OpenCode | Local session store under its data directory | Exact | Not built | | |
+| Amp | Local thread store | Exact | Not built | | |
+| Factory Droid | Local session logs | Exact | Not built | | |
+| Kimi CLI | Local session logs | Exact | Not built | | |
+| Grok Build CLI | Local session logs | Exact | Not built | | |
+| Crush, Aider, Warp, Kiro | No persisted per-request counter found | Unassessed | No counter found | | |
 
 ### Editors and editor extensions
 
@@ -50,8 +50,8 @@ Every verification so far was on macOS. Windows and Linux store locations follow
 | Cursor's own chat and agent | Local history database, `npm run extract:cursor` | Exact as Cursor reports it | Ships | Tool's own code (3.17.21) | 2026-12-24: database read, no messages |
 | Zed agent | Local thread database, dated by thread creation, `npm run extract:zed-agent` | Exact per thread | Ships | Tool's own code (1.20.2) | 2026-12-24: database read, no threads |
 | GitHub Copilot Chat in VS Code | No token counts are kept on disk | None | Not recoverable | Checked on a real install | |
-| Google Antigravity | Local conversations, stored as protobuf without a published schema | Unassessed | Researching | | |
-| Windsurf's own agent, Continue, JetBrains AI Assistant and Junie | No persisted per-request counter found | Unassessed | Researching | | |
+| Google Antigravity | Local conversations, stored as protobuf without a published schema | Unassessed | No counter found | | |
+| Windsurf's own agent, Continue, JetBrains AI Assistant and Junie | No persisted per-request counter found | Unassessed | No counter found | | |
 
 ### Desktop and chat apps
 
@@ -60,7 +60,7 @@ Every verification so far was on macOS. Windows and Linux store locations follow
 | Claude desktop app, agent sessions | Local session stores, `npm run extract:claude-code` | Exact | Ships | Real data | 2026-12-24 |
 | claude.ai and Claude Design | Account data export, `npm run estimate:claude-chat` | Estimated, a floor | Ships | Real data | 2026-12-24, export dated 2026-07-27 |
 | ChatGPT | Account data export, `npm run estimate:chatgpt` | Estimated | Ships | Real data | 2026-12-24, export dated 2026-07-27 |
-| Gemini app, Grok, Perplexity, Microsoft Copilot, Meta AI, NotebookLM | Exports and session history, with no counter found | Dates only | Researching | | |
+| Gemini app, Grok, Perplexity, Microsoft Copilot, Meta AI, NotebookLM | Exports and session history, with no counter found | Dates only | No counter found | | |
 
 ### Hosted APIs and gateways
 
@@ -70,12 +70,12 @@ Every verification so far was on macOS. Windows and Linux store locations follow
 | OpenAI API | Organization Usage API, `npm run extract:openai-api` | Exact | Ships | Real data | 2026-12-27, tokens only |
 | Perplexity API | Counters captured from each response, the Claude Code hook or `npm run perplexity:capture` | Exact | Ships | Parity | |
 | TypeSafe API | Counters captured from each response, the same hook or `npm run typesafe:capture` | Exact | Ships | Parity | |
-| OpenRouter | Per-call through `npm run openai-compatible:capture`; account-wide through its usage API | Exact | Ships per call; account-wide Planned | Synthetic | |
+| OpenRouter | Per-call through `npm run openai-compatible:capture`; account-wide through its usage API | Exact | Ships per call; account-wide Not built | Synthetic | |
 | xAI, Mistral, DeepSeek, Groq, Together, and other OpenAI-compatible APIs | Usage object in each response, `npm run openai-compatible:capture` | Exact | Ships | Synthetic | |
-| Gemini API, Vertex AI, AI Studio | Usage metadata in each response; Cloud billing export | Exact where a counter exists | Planned | | |
-| Azure OpenAI | Usage object in each response; Azure Monitor metrics | Exact for consumption | Planned | | |
-| Amazon Bedrock | Usage in each response; CloudWatch metrics | Exact for consumption | Planned | | |
-| LiteLLM, Helicone, Langfuse | Request-level records in the gateway's own store | Exact for what was routed through them | Planned | | |
+| Gemini API, Vertex AI, AI Studio | Usage metadata in each response; Cloud billing export | Exact where a counter exists | Not built | | |
+| Azure OpenAI | Usage object in each response; Azure Monitor metrics | Exact for consumption | Not built | | |
+| Amazon Bedrock | Usage in each response; CloudWatch metrics | Exact for consumption | Not built | | |
+| LiteLLM, Helicone, Langfuse | Request-level records in the gateway's own store | Exact for what was routed through them | Not built | | |
 
 ### Local model runners
 
@@ -88,7 +88,7 @@ Every verification so far was on macOS. Windows and Linux store locations follow
 
 | Surface | Evidence, and how to run it | Fidelity | Status | Verification | Checked |
 |---|---|---|---|---|---|
-| Microsoft 365 Copilot, Amazon Q, Gemini Code Assist | Seat and activity analytics, no token counts | Dates only | Researching | | |
+| Microsoft 365 Copilot, Amazon Q, Gemini Code Assist | Seat and activity analytics, no token counts | Dates only | No counter found | | |
 | Provider-side search and research steps; image and video generation; deleted logs | Nothing a client can read | None | Not countable | | |
 
 ### The 2026-12-24 check
@@ -108,6 +108,8 @@ Every shipped local reader was run with `--dry-run` on one Mac holding about two
 | Ollama capture | one call | The receipt held 564 tokens, the sum of the 562 prompt and 2 output tokens Ollama returned, and none of the prompt or the reply |
 | Anthropic usage report | 83 | Run live on 2026-12-27 from 2026-06-01, without the cost report. Equal on 82 days. The 83rd is a day the other record leaves out by a reviewed exclusion |
 | OpenAI usage report | 3 | Run live on 2026-12-27 from 2026-06-01, without the cost report. Equal on all 3 days that held usage |
+
+One thing the check found that no reader can repair. Claude Code wrote many sub-agent requests before they finished and never updated them. On the store checked, 3,560 of 17,230 sub-agent requests never recorded a stop reason, against 14 of 98,041 on the main thread, and every one of them falls between June and October 2026; none appears in November or December. Their recorded output was 44,538 tokens, where finished sub-agent requests of the same visible size suggest roughly 3.6 million. Input and cache counts are unaffected. For those months Claude Code's sub-agent output is a floor, and the same is true of any tracker reading the same transcripts.
 
 What the same run could not establish:
 - Gemini CLI, Cursor and Zed are installed and their stores were read, but none held usage with token counts, so their counting is still unchecked.
