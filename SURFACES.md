@@ -12,82 +12,113 @@ Status:
 - **Not countable**: no extractor can recover a token figure, for the structural reasons below.
 
 Verification, for rows that ship. Only the first level means this release has counted someone's actual usage:
-- **Real data**: this release was run against real stores or exports and matched, day by day, against an independently tested version.
+- **Real data**: this release was run against real stores, exports, or a live service, and its figures matched: day by day against an independently tested version, or call by call against the counters the service itself returned.
 - **Parity**: given identical inputs, this release produces the same receipts as a version that runs against the live service, but this release has not itself been run against the live service.
 - **Tool's own code**: the format was read from the tool's own recording code or schema on a real install, but that install held no usage to count, so the counting has not been checked against real usage.
 - **Synthetic**: tested only against synthetic fixtures.
+
+The Checked column gives the date of the last such run and the version of the tool it was run against. A reader goes stale silently when its tool changes how it records usage, so an old date is a reason to check again before trusting the row, and an empty cell means the row has never been run against a real install. "The 2026-12-24 check" below says what was run and what it found.
 
 Every verification so far was on macOS. Windows and Linux store locations follow each tool's documented conventions and are untested. Planned surfaces are installed and tested before they ship, per `ROADMAP.md`.
 
 ### Coding agents and CLIs
 
-| Surface | Evidence, and how to run it | Fidelity | Status | Verification |
-|---|---|---|---|---|
-| Claude Code | Local transcripts, `npm run extract:claude-code` | Exact | Ships | Real data |
-| Codex CLI and IDE | Local rollout files, `npm run extract:codex` | Exact | Ships | Real data |
-| goose, and the local models it runs | Local usage ledger, `npm run extract:goose` | Exact | Ships | Real data |
-| Gemini CLI | Local chat sessions, `npm run extract:gemini-cli` | Exact | Ships | Tool's own code (0.58.0) |
-| Qwen Code | Local chat sessions in Gemini CLI's format, `npm run extract:gemini-cli` | Exact | Ships | Synthetic |
-| GitHub Copilot CLI | Session state, increase at each session end, `npm run extract:copilot-cli` | Exact per session | Ships | Tool's own code (SDK 1.0.73) |
-| OpenCode | Local session store under its data directory | Exact | Planned | |
-| Amp | Local thread store | Exact | Planned | |
-| Factory Droid | Local session logs | Exact | Planned | |
-| Kimi CLI | Local session logs | Exact | Planned | |
-| Grok Build CLI | Local session logs | Exact | Planned | |
-| Crush, Aider, Warp, Kiro | No persisted per-request counter found | Unassessed | Researching | |
+| Surface | Evidence, and how to run it | Fidelity | Status | Verification | Checked |
+|---|---|---|---|---|---|
+| Claude Code | Local transcripts, `npm run extract:claude-code` | Exact | Ships | Real data | 2026-12-24, Claude Code 2.1.358 |
+| Codex CLI and IDE | Local rollout files, `npm run extract:codex` | Exact | Ships | Real data | 2026-12-24, Codex 0.172.0 |
+| goose, and the local models it runs | Local usage ledger, `npm run extract:goose` | Exact | Ships | Real data | 2026-12-24, goose 1.62.0, with `--cache-convention exclusive` |
+| Gemini CLI | Local chat sessions, `npm run extract:gemini-cli` | Exact | Ships | Tool's own code (0.58.0) | 2026-12-24, Gemini CLI 0.58.0: store read, no reply with token counts |
+| Qwen Code | Local chat sessions in Gemini CLI's format, `npm run extract:gemini-cli` | Exact | Ships | Synthetic | |
+| GitHub Copilot CLI | Session state, increase at each session end, `npm run extract:copilot-cli` | Exact per session | Ships | Tool's own code (SDK 1.0.73) | 2026-12-24: no session store on the machine |
+| OpenCode | Local session store under its data directory | Exact | Planned | | |
+| Amp | Local thread store | Exact | Planned | | |
+| Factory Droid | Local session logs | Exact | Planned | | |
+| Kimi CLI | Local session logs | Exact | Planned | | |
+| Grok Build CLI | Local session logs | Exact | Planned | | |
+| Crush, Aider, Warp, Kiro | No persisted per-request counter found | Unassessed | Researching | | |
 
 ### Editors and editor extensions
 
-| Surface | Evidence, and how to run it | Fidelity | Status | Verification |
-|---|---|---|---|---|
-| Cline | Extension task counters, `npm run extract:vscode-agents` | Exact | Ships | Real store read; not yet counted, because its records need a `--token-convention` choice |
-| Kilo Code | Extension task counters, `npm run extract:vscode-agents` | Exact | Ships | Real data |
-| Snapdev | Extension task counters, `npm run extract:vscode-agents` | Exact | Ships | Real data |
-| Roo Code | Extension task counters, `npm run extract:vscode-agents` | Exact | Ships | Synthetic |
-| Those four inside VS Code Insiders, VSCodium, Cursor, and Windsurf | The same task counters, read from each editor | Exact | Ships | Synthetic |
-| Cursor's own chat and agent | Local history database, `npm run extract:cursor` | Exact as Cursor reports it | Ships | Tool's own code (3.17.21) |
-| Zed agent | Local thread database, dated by thread creation, `npm run extract:zed-agent` | Exact per thread | Ships | Tool's own code (1.20.2) |
-| GitHub Copilot Chat in VS Code | No token counts are kept on disk | None | Not recoverable | Checked on a real install |
-| Google Antigravity | Local conversations, stored as protobuf without a published schema | Unassessed | Researching | |
-| Windsurf's own agent, Continue, JetBrains AI Assistant and Junie | No persisted per-request counter found | Unassessed | Researching | |
+| Surface | Evidence, and how to run it | Fidelity | Status | Verification | Checked |
+|---|---|---|---|---|---|
+| Cline | Extension task counters, `npm run extract:vscode-agents` | Exact | Ships | Real store read; not yet counted, because most of its records fit both cache conventions, so the total depends on a `--token-convention` choice and nothing independent says which is right | 2026-12-24: 3 tasks, 117 requests, 109 undecided |
+| Kilo Code | Extension task counters, `npm run extract:vscode-agents` | Exact | Ships | Real data | 2026-12-24 |
+| Snapdev | Extension task counters, `npm run extract:vscode-agents` | Exact | Ships | Real data | 2026-12-24, with `--token-convention inclusive` |
+| Roo Code | Extension task counters, `npm run extract:vscode-agents` | Exact | Ships | Synthetic | |
+| Those four inside VS Code Insiders, VSCodium, Cursor, and Windsurf | The same task counters, read from each editor | Exact | Ships | Synthetic | |
+| Cursor's own chat and agent | Local history database, `npm run extract:cursor` | Exact as Cursor reports it | Ships | Tool's own code (3.17.21) | 2026-12-24: database read, no messages |
+| Zed agent | Local thread database, dated by thread creation, `npm run extract:zed-agent` | Exact per thread | Ships | Tool's own code (1.20.2) | 2026-12-24: database read, no threads |
+| GitHub Copilot Chat in VS Code | No token counts are kept on disk | None | Not recoverable | Checked on a real install | |
+| Google Antigravity | Local conversations, stored as protobuf without a published schema | Unassessed | Researching | | |
+| Windsurf's own agent, Continue, JetBrains AI Assistant and Junie | No persisted per-request counter found | Unassessed | Researching | | |
 
 ### Desktop and chat apps
 
-| Surface | Evidence, and how to run it | Fidelity | Status | Verification |
-|---|---|---|---|---|
-| Claude desktop app, agent sessions | Local session stores, `npm run extract:claude-code` | Exact | Ships | Real data |
-| claude.ai and Claude Design | Account data export, `npm run estimate:claude-chat` | Estimated, a floor | Ships | Real data |
-| ChatGPT | Account data export, `npm run estimate:chatgpt` | Estimated | Ships | Real data |
-| Gemini app, Grok, Perplexity, Microsoft Copilot, Meta AI, NotebookLM | Exports and session history, with no counter found | Dates only | Researching | |
+| Surface | Evidence, and how to run it | Fidelity | Status | Verification | Checked |
+|---|---|---|---|---|---|
+| Claude desktop app, agent sessions | Local session stores, `npm run extract:claude-code` | Exact | Ships | Real data | 2026-12-24 |
+| claude.ai and Claude Design | Account data export, `npm run estimate:claude-chat` | Estimated, a floor | Ships | Real data | 2026-12-24, export dated 2026-07-27 |
+| ChatGPT | Account data export, `npm run estimate:chatgpt` | Estimated | Ships | Real data | 2026-12-24, export dated 2026-07-27 |
+| Gemini app, Grok, Perplexity, Microsoft Copilot, Meta AI, NotebookLM | Exports and session history, with no counter found | Dates only | Researching | | |
 
 ### Hosted APIs and gateways
 
-| Surface | Evidence, and how to run it | Fidelity | Status | Verification |
-|---|---|---|---|---|
-| Anthropic API | Admin Usage Report, `npm run extract:claude-api`, held for a reconciliation verdict | Exact | Ships | Parity |
-| OpenAI API | Organization Usage API, `npm run extract:openai-api` | Exact | Ships | Parity |
-| Perplexity API | Counters captured from each response, the Claude Code hook or `npm run perplexity:capture` | Exact | Ships | Parity |
-| TypeSafe API | Counters captured from each response, the same hook or `npm run typesafe:capture` | Exact | Ships | Parity |
-| OpenRouter | Per-call through `npm run openai-compatible:capture`; account-wide through its usage API | Exact | Ships per call; account-wide Planned | Synthetic |
-| xAI, Mistral, DeepSeek, Groq, Together, and other OpenAI-compatible APIs | Usage object in each response, `npm run openai-compatible:capture` | Exact | Ships | Synthetic |
-| Gemini API, Vertex AI, AI Studio | Usage metadata in each response; Cloud billing export | Exact where a counter exists | Planned | |
-| Azure OpenAI | Usage object in each response; Azure Monitor metrics | Exact for consumption | Planned | |
-| Amazon Bedrock | Usage in each response; CloudWatch metrics | Exact for consumption | Planned | |
-| LiteLLM, Helicone, Langfuse | Request-level records in the gateway's own store | Exact for what was routed through them | Planned | |
+| Surface | Evidence, and how to run it | Fidelity | Status | Verification | Checked |
+|---|---|---|---|---|---|
+| Anthropic API | Admin Usage Report, `npm run extract:claude-api`, held for a reconciliation verdict | Exact | Ships | Real data | 2026-12-27, tokens only |
+| OpenAI API | Organization Usage API, `npm run extract:openai-api` | Exact | Ships | Real data | 2026-12-27, tokens only |
+| Perplexity API | Counters captured from each response, the Claude Code hook or `npm run perplexity:capture` | Exact | Ships | Parity | |
+| TypeSafe API | Counters captured from each response, the same hook or `npm run typesafe:capture` | Exact | Ships | Parity | |
+| OpenRouter | Per-call through `npm run openai-compatible:capture`; account-wide through its usage API | Exact | Ships per call; account-wide Planned | Synthetic | |
+| xAI, Mistral, DeepSeek, Groq, Together, and other OpenAI-compatible APIs | Usage object in each response, `npm run openai-compatible:capture` | Exact | Ships | Synthetic | |
+| Gemini API, Vertex AI, AI Studio | Usage metadata in each response; Cloud billing export | Exact where a counter exists | Planned | | |
+| Azure OpenAI | Usage object in each response; Azure Monitor metrics | Exact for consumption | Planned | | |
+| Amazon Bedrock | Usage in each response; CloudWatch metrics | Exact for consumption | Planned | | |
+| LiteLLM, Helicone, Langfuse | Request-level records in the gateway's own store | Exact for what was routed through them | Planned | | |
 
 ### Local model runners
 
-| Surface | Evidence, and how to run it | Fidelity | Status | Verification |
-|---|---|---|---|---|
-| Ollama | Counters relayed through `npm run ollama:capture` | Exact | Ships | Synthetic |
-| LM Studio, llama.cpp server, vLLM, MLX server | Usage object in each OpenAI-compatible response, `npm run openai-compatible:capture` | Exact | Ships | Synthetic |
+| Surface | Evidence, and how to run it | Fidelity | Status | Verification | Checked |
+|---|---|---|---|---|---|
+| Ollama | Counters relayed through `npm run ollama:capture` | Exact | Ships | Real data | 2026-12-24, Ollama 0.40.25, one call |
+| LM Studio, llama.cpp server, vLLM, MLX server | Usage object in each OpenAI-compatible response, `npm run openai-compatible:capture` | Exact | Ships | Synthetic | |
 
 ### Seat-metered assistants, and what nothing can count
 
-| Surface | Evidence, and how to run it | Fidelity | Status | Verification |
-|---|---|---|---|---|
-| Microsoft 365 Copilot, Amazon Q, Gemini Code Assist | Seat and activity analytics, no token counts | Dates only | Researching | |
-| Provider-side search and research steps; image and video generation; deleted logs | Nothing a client can read | None | Not countable | |
+| Surface | Evidence, and how to run it | Fidelity | Status | Verification | Checked |
+|---|---|---|---|---|---|
+| Microsoft 365 Copilot, Amazon Q, Gemini Code Assist | Seat and activity analytics, no token counts | Dates only | Researching | | |
+| Provider-side search and research steps; image and video generation; deleted logs | Nothing a client can read | None | Not countable | | |
+
+### The 2026-12-24 check
+Every shipped local reader was run with `--dry-run` on one Mac holding about two years of real use, and each result was compared day by day with a separately maintained and separately tested record of the same machine. A dry run reads the stores and writes no receipts.
+
+| Reader | Days compared | Result |
+|---|---|---|
+| Claude Code | 170 | Equal on every day |
+| Claude desktop agent sessions | 26 | Equal on every day |
+| Codex | 187 | Equal on 117. Higher on 55, by the remote compactions this release counts and the other record did not yet. Lower on 15, all of them days whose rollouts have since been deleted |
+| goose | 7 | Equal on 6 with `--cache-convention exclusive`; the seventh differs by 32 tokens that came through the Ollama capture, not goose |
+| Snapdev | 171 | Equal on every day with `--token-convention inclusive` |
+| Kilo Code | 1 | Equal |
+| ChatGPT export | 424 | Equal on every day |
+| claude.ai export | 185 | Equal on every day |
+| Claude Design export | 1 | Equal |
+| Ollama capture | one call | The receipt held 564 tokens, the sum of the 562 prompt and 2 output tokens Ollama returned, and none of the prompt or the reply |
+| Anthropic usage report | 83 | Run live on 2026-12-27 from 2026-06-01, without the cost report. Equal on 82 days. The 83rd is a day the other record leaves out by a reviewed exclusion |
+| OpenAI usage report | 3 | Run live on 2026-12-27 from 2026-06-01, without the cost report. Equal on all 3 days that held usage |
+
+What the same run could not establish:
+- Gemini CLI, Cursor and Zed are installed and their stores were read, but none held usage with token counts, so their counting is still unchecked.
+- Copilot CLI, Qwen Code and Roo Code are not installed on that machine.
+- Cline's store was read, but 109 of its 117 requests fit both cache conventions. The reader refuses to choose, which is correct, and no second source says which convention is right.
+- The Perplexity and TypeSafe captures were not run for this check. Each needs a live call to its service.
+- The two usage reports were read for tokens only. The cost report each can also read was not checked.
+- The OpenAI reader refused to run until an account binding was added to `config/openai-reconciliation.json`, as designed. The check supplied one from outside the repository.
+- goose and Snapdev matched under one convention each. The right convention depends on the provider behind the tool, so another install may need the other.
+
+To repeat the check on your own machine, run each reader's command from the tables above with `--dry-run` and compare its daily totals with what the tool itself reports.
 
 If you use a surface that is missing here, open an issue naming it. If you have established what it exposes, a pull request that adds the row with its evidence is better still. A row moves to Real data only when this release is run against a real store and matched; a report of that from anyone who uses the surface is welcome.
 ## The four recovery states

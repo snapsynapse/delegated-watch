@@ -282,6 +282,29 @@ for (const [name, patch] of [
   });
 }
 
+test("a sub-agent model-call log beside a transcript is read, not treated as an unreadable store", async () => {
+  const { cwd, env } = await sandbox("claude-code-record-");
+  const root = join(cwd, "projects", "p");
+  const calls = join(root, "session-1", "subagents", "model-calls");
+  await mkdir(calls, { recursive: true });
+  await writeFile(join(root, "session-1.jsonl"), `${usageLine()}\n`);
+  // As observed on a real install: user and attachment entries, no usage.
+  await writeFile(join(calls, "calls.jsonl.record"), `${JSON.stringify({ type: "user", uuid: "u-call", timestamp: "2026-03-05T20:00:01.000Z", message: { role: "user", content: "synthetic" } })}\n`);
+
+  const result = run(cwd, env, ["--dry-run", "--root", join(cwd, "projects")]);
+  assert.equal(result.status, 0, result.stderr);
+  const [receipt, ...rest] = receiptsIn(result.stdout);
+  assert.equal(rest.length, 0);
+  assert.equal(receipt.tokens, 175);
+  assert.equal(receipt.calls, 1);
+
+  // If such a log ever carries usage, it counts once under its request id.
+  await writeFile(join(calls, "calls.jsonl.record"), `${usageLine({ uuid: "u-dup" })}\n${usageLine({ uuid: "u-new", requestId: "req_sub", message: { model: "claude-test-model", usage: { input_tokens: 5, output_tokens: 5 } } })}\n`);
+  const [withUsage] = receiptsIn(run(cwd, env, ["--dry-run", "--root", join(cwd, "projects")]).stdout);
+  assert.equal(withUsage.tokens, 185);
+  assert.equal(withUsage.calls, 2);
+});
+
 test("a transcript in an unrecognized format makes its store unknown, not smaller", async () => {
   const { cwd, env } = await sandbox("claude-code-unknown-format-");
   const projects = join(env.HOME, ".claude", "projects", "some-project");

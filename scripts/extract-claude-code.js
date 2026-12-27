@@ -126,7 +126,11 @@ async function* walkJsonl(dir, finding) {
   for (const entry of entries) {
     const path = join(dir, entry.name);
     if (entry.isDirectory()) yield* walkJsonl(path, finding);
-    else if (entry.name.endsWith(".jsonl")) yield path;
+    // Since late 2026 Claude Code keeps a sub-agent's model-call log beside its
+    // transcript as calls.jsonl.record. It is plain JSONL, so it is read like a
+    // transcript: any usage it ever carries is counted under its request id,
+    // and a file with none adds nothing.
+    else if (entry.name.endsWith(".jsonl") || entry.name.endsWith(".jsonl.record")) yield path;
     // A transcript in a format this reader does not know, such as a compressed
     // one, is evidence it would silently skip. Unknown, not empty.
     else if (entry.isFile() && entry.name.includes(".jsonl.")) {
