@@ -126,6 +126,76 @@ test("streaming rewrites of one request collapse to the final write, in any line
   assert.equal(receipt.calls, 2);
 });
 
+// After a compaction the last assistant record can reappear in a new transcript
+// with every counter zeroed, under the same request id and timestamp.
+const zeroedCopy = (overrides = {}) => usageLine({
+  uuid: "u-copy",
+  message: {
+    model: "claude-test-model",
+    usage: { input_tokens: 0, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, output_tokens: 0 }
+  },
+  ...overrides
+});
+
+test("a zeroed copy of a request never replaces its real counters, whichever store is read first", async () => {
+  const { cwd, env } = await sandbox("claude-code-zeroed-");
+  const original = join(cwd, "original");
+  const continued = join(cwd, "continued");
+  await mkdir(join(original, "p"), { recursive: true });
+  await mkdir(join(continued, "p"), { recursive: true });
+  await writeFile(join(original, "p", "s.jsonl"), `${usageLine()}\n`);
+  await writeFile(join(continued, "p", "s.jsonl"), `${zeroedCopy()}\n`);
+
+  for (const order of [[original, continued], [continued, original]]) {
+    const result = run(cwd, env, ["--dry-run", ...order.flatMap((dir) => ["--root", dir])]);
+    assert.equal(result.status, 0, result.stderr);
+    const receipts = receiptsIn(result.stdout);
+    assert.equal(receipts.length, 1);
+    assert.equal(receipts[0].tokens, 175);
+    assert.equal(receipts[0].calls, 1);
+  }
+});
+
+test("a zeroed copy with a later timestamp still does not replace real counters", async () => {
+  const { cwd, env } = await sandbox("claude-code-zeroed-later-");
+  const root = join(cwd, "projects", "p");
+  await mkdir(root, { recursive: true });
+  const later = zeroedCopy({ timestamp: "2026-03-05T21:00:00.000Z" });
+  for (const lines of [[usageLine(), later], [later, usageLine()]]) {
+    await writeFile(join(root, "s.jsonl"), `${lines.join("\n")}\n`);
+    const [receipt, ...rest] = receiptsIn(run(cwd, env, ["--dry-run", "--root", join(cwd, "projects")]).stdout);
+    assert.equal(rest.length, 0);
+    assert.equal(receipt.tokens, 175);
+    assert.equal(receipt.calls, 1);
+  }
+});
+
+test("real counters replace a zeroed record even when the zeroed one is later, and the settled write still wins", async () => {
+  const { cwd, env } = await sandbox("claude-code-zeroed-stream-");
+  const root = join(cwd, "projects", "p");
+  await mkdir(root, { recursive: true });
+  const write = (uuid, second, output) => usageLine({
+    uuid,
+    timestamp: `2026-03-05T20:00:0${second}.000Z`,
+    message: { model: "claude-test-model", usage: { input_tokens: 100, cache_creation_input_tokens: 50, cache_read_input_tokens: 9000, output_tokens: output } }
+  });
+  await writeFile(join(root, "s.jsonl"), [zeroedCopy({ timestamp: "2026-03-05T20:00:09.000Z" }), write("a", 1, 2), write("b", 3, 400), write("c", 2, 2)].join("\n") + "\n");
+  const [receipt] = receiptsIn(run(cwd, env, ["--dry-run", "--root", join(cwd, "projects")]).stdout);
+  assert.equal(receipt.tokens, 100 + 50 + 400);
+  assert.equal(receipt.calls, 1);
+});
+
+test("a request whose only record is all zero is still no usage, as before", async () => {
+  const { cwd, env } = await sandbox("claude-code-zero-only-");
+  const root = join(cwd, "projects", "p");
+  await mkdir(root, { recursive: true });
+  await writeFile(join(root, "s.jsonl"), `${zeroedCopy()}\n${zeroedCopy({ uuid: "u-copy-2", timestamp: "2026-03-05T20:00:05.000Z" })}\n`);
+  const result = run(cwd, env, ["--dry-run", "--root", join(cwd, "projects")]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(receiptsIn(result.stdout).length, 0);
+  assert.match(`${result.stdout}${result.stderr}`, /no usage found; nothing written/);
+});
+
 test("stores that do not exist are reported as not found, and nothing is written", async () => {
   const { cwd, env } = await sandbox("claude-code-absent-");
   const result = run(cwd, env);
@@ -211,6 +281,29 @@ for (const [name, patch] of [
     await assert.rejects(readdir(join(cwd, "scratch")), { code: "ENOENT" });
   });
 }
+
+test("a sub-agent model-call log beside a transcript is read, not treated as an unreadable store", async () => {
+  const { cwd, env } = await sandbox("claude-code-record-");
+  const root = join(cwd, "projects", "p");
+  const calls = join(root, "session-1", "subagents", "model-calls");
+  await mkdir(calls, { recursive: true });
+  await writeFile(join(root, "session-1.jsonl"), `${usageLine()}\n`);
+  // As observed on a real install: user and attachment entries, no usage.
+  await writeFile(join(calls, "calls.jsonl.record"), `${JSON.stringify({ type: "user", uuid: "u-call", timestamp: "2026-03-05T20:00:01.000Z", message: { role: "user", content: "synthetic" } })}\n`);
+
+  const result = run(cwd, env, ["--dry-run", "--root", join(cwd, "projects")]);
+  assert.equal(result.status, 0, result.stderr);
+  const [receipt, ...rest] = receiptsIn(result.stdout);
+  assert.equal(rest.length, 0);
+  assert.equal(receipt.tokens, 175);
+  assert.equal(receipt.calls, 1);
+
+  // If such a log ever carries usage, it counts once under its request id.
+  await writeFile(join(calls, "calls.jsonl.record"), `${usageLine({ uuid: "u-dup" })}\n${usageLine({ uuid: "u-new", requestId: "req_sub", message: { model: "claude-test-model", usage: { input_tokens: 5, output_tokens: 5 } } })}\n`);
+  const [withUsage] = receiptsIn(run(cwd, env, ["--dry-run", "--root", join(cwd, "projects")]).stdout);
+  assert.equal(withUsage.tokens, 185);
+  assert.equal(withUsage.calls, 2);
+});
 
 test("a transcript in an unrecognized format makes its store unknown, not smaller", async () => {
   const { cwd, env } = await sandbox("claude-code-unknown-format-");

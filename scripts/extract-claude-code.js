@@ -126,7 +126,11 @@ async function* walkJsonl(dir, finding) {
   for (const entry of entries) {
     const path = join(dir, entry.name);
     if (entry.isDirectory()) yield* walkJsonl(path, finding);
-    else if (entry.name.endsWith(".jsonl")) yield path;
+    // Since late 2026 Claude Code keeps a sub-agent's model-call log beside its
+    // transcript as calls.jsonl.record. It is plain JSONL, so it is read like a
+    // transcript: any usage it ever carries is counted under its request id,
+    // and a file with none adds nothing.
+    else if (entry.name.endsWith(".jsonl") || entry.name.endsWith(".jsonl.record")) yield path;
     // A transcript in a format this reader does not know, such as a compressed
     // one, is evidence it would silently skip. Unknown, not empty.
     else if (entry.isFile() && entry.name.includes(".jsonl.")) {
@@ -150,6 +154,19 @@ const validUsage = (usage) =>
   typeof usage === "object" && !Array.isArray(usage) &&
   USAGE_COUNTERS.every((field) => usage[field] == null || (Number.isSafeInteger(usage[field]) && usage[field] >= 0));
 let malformedUsage = 0;
+// After an automatic compaction Claude Code can copy the last assistant record
+// into a new transcript with every counter set to 0, under the same request id
+// and the same timestamp. A copy like that is not a later measurement of the
+// request, so it never displaces real counters, and real counters always
+// displace it, whatever the timestamps and whichever file is read first.
+// Between two records of the same kind the latest write still wins: a streamed
+// turn rewrites one request under partial counts before it settles.
+const allZero = (usage) => USAGE_COUNTERS.every((field) => !usage[field]);
+const replaces = (usage, timestamp, previous) => {
+  const zero = allZero(usage);
+  if (zero !== allZero(previous.usage)) return !zero;
+  return timestamp > previous.timestamp;
+};
 
 for (const finding of findings) {
   for await (const file of walkJsonl(finding.dir, finding)) {
@@ -183,7 +200,7 @@ for (const finding of findings) {
       const id = requestId ?? entry.uuid ?? `${file}:${entry.timestamp}`;
       const key = `${finding.source}|${id}`;
       const previous = chosen.get(key);
-      if (previous && previous.timestamp >= entry.timestamp) continue;
+      if (previous && !replaces(usage, entry.timestamp, previous)) continue;
       chosen.set(key, {
         source: finding.source,
         timestamp: entry.timestamp,

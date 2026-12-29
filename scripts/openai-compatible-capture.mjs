@@ -146,6 +146,10 @@ const source = local ? localModelSource(model, provider) : `${provider}_api`;
 const capturedAt = Number.isInteger(body.created) ? new Date(body.created * 1000).toISOString() : new Date().toISOString();
 const date = await dayOf(capturedAt);
 const origin = await localOrigin();
+// Without a response id the identity is random, not a hash of the response.
+// This relay is the only path that sees the call and it writes one receipt, so
+// there is no second copy to reconcile, and a hash would collapse two real
+// calls that happened to return identical responses.
 const identity = typeof body.id === "string" && body.id.trim() ? body.id : randomUUID();
 const receipt = {
   schema_version: RECEIPT_SCHEMA_VERSION,

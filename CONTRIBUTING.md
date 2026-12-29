@@ -17,13 +17,13 @@ npm run eval:code
 npm run eval:dashboard
 npm run eval:served
 ```
-## Accepting a Dependabot update
-Dependabot pull requests fail `verify:candidate`, by design: `config/public-candidate.json` pins the hash of every workflow file, and Dependabot cannot update a pin. A person reviews the update and carries it on a branch of their own:
+## Updating a pinned Action
+The project has no npm dependencies, so the pinned Actions in `.github/workflows/` are the only third-party code it runs. Nothing updates them automatically: Dependabot was turned off at 0.8.0, when scheduled work on the repository ended. `config/public-candidate.json` pins the hash of every workflow file, so an update is made by hand:
 - Confirm that the new commit is the one the release tag names in the action's own repository, and read the changes between the two versions.
-- Make the same edit on a new branch, run `node scripts/verify-public-candidate.js --self --pin`, and open a pull request with both files. Dependabot closes its own once `main` has the update.
+- Edit the commit and its tag comment together on a new branch, run `node scripts/verify-public-candidate.js --self --pin`, and open a pull request with both files.
 Never remove a workflow from the inventory to make an update pass.
 ## Proposing an extractor
-This release ships `extract:claude-code`, `extract:codex`, `extract:goose`, `extract:vscode-agents`, `extract:claude-api`, `extract:openai-api`, `estimate:claude-chat`, `estimate:chatgpt`, `perplexity:capture`, `typesafe:capture`, and `ollama:capture`; the other tested extractors listed in `SURFACES.md` are being ported. An extractor, new or ported, for a provider, a chat surface, or an IDE extension needs, at minimum:
+Every reader this repository ships is listed in `SURFACES.md` and in `guides/commands.md`. An extractor for a provider, a chat surface, or an IDE extension needs, at minimum:
 - Conformance to the receipt contract in `DATA_CONTRACT.md`, including `schema_version: 2` and a dedupe key documented in its "Dedupe keys" table.
 - A verified dependency closure against the store it reads: know exactly which files or endpoints it touches and what changes their shape.
 - A test proving that an absent source reads as unavailable, never as a measured zero. This is the single most important test a new extractor can carry, because a script that gets it wrong produces a dataset that looks complete and is not.

@@ -1,6 +1,6 @@
 ---
 name: Feature request
-about: Propose a capability, an extractor, or a change to the data contract
+about: Propose a capability, an extractor, or a change to the data contract. The project is no longer developed, so a proposal is a note for whoever resumes it
 title: ''
 labels: enhancement
 assignees: ''

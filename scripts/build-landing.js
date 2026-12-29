@@ -47,9 +47,9 @@ const repo = site.links.find((link) => link.label === "Source")?.href;
 if (!repo) throw new Error(`${CONFIG}: links needs a "Source" entry naming the repository`);
 
 const TITLE = "Delegated.watch";
-const HEADLINE = "Delegated.watch: every model, every surface, all of it";
+const HEADLINE = "Delegated.watch: a local record of AI token use";
 const DESCRIPTION =
-  "One local-first record of everything you delegate to AI, across every provider, surface, and machine, for as far back as the evidence survives.";
+  "Development stopped in 2026: a local-first record of everything delegated to AI, counted in tokens across providers and machines. The code is on GitHub.";
 const OG_IMAGE_ALT =
   "The Delegated.watch wordmark beside a calendar heatmap of blue cells at varying intensity, with scattered dark cells where no record exists.";
 

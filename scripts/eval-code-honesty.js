@@ -69,8 +69,9 @@ async function* jsFiles(dir) {
 
 const PRIVATE_WRITER = join("scripts", "lib", "private-file.js");
 const REQUEST_SENDER = join("scripts", "lib", "relay-request.js");
-// Writes only synthetic fixtures, into a temporary directory it removes. Its
-// bytes are pinned by the assistant guide, so the reason is here and not there.
+// Writes only synthetic fixtures, into a temporary directory it removes. The
+// reason is recorded here, not in the script, whose bytes the assistant guide
+// pinned until the guide was withdrawn at the final release.
 const PINNED_WRITER = join("scripts", "demo-import.js");
 const FILE_WRITE =
   /\b(?:writeFile|appendFile|copyFile|cp)(?:Sync)?\s*\(|\bcreateWriteStream\s*\(|\bopen(?:Sync)?\s*\([^)]*["'][wa][+x]*["']|\b(?:writeFile|appendFile|copyFile|createWriteStream)(?:Sync)?\s+as\b/;

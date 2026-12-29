@@ -1,6 +1,6 @@
 # Release Checklist
 
-Delegated.watch ships an agent-facing install guide anchored in DNS, a hosted landing page and demo deployed from `main`, and a public candidate inventory that pins every shipped file by hash. Merging to `main` publishes the site, so the release pull request is itself a publication step. Run this checklist for every release, in order.
+Delegated.watch ships a hosted landing page and demo deployed from `main`, and a public candidate inventory that pins every shipped file by hash. Merging to `main` publishes the site, so the release pull request is itself a publication step. Run this checklist for every release, in order.
 
 ## 1. Version and date sites
 Set the new version and the release date in every file below, in one change:
@@ -12,14 +12,8 @@ Set the new version and the release date in every file below, in one change:
 - `CHANGELOG.md`: rename the `[Unreleased]` entries into `## [X.Y.Z] - YYYY-MM-DD`, and leave an empty `## [Unreleased]` heading above it.
 `npm run build` regenerates `docs/index.html` and `docs/sitemap.xml` from these. Edit the build inputs for changes to those outputs.
 
-## 2. Assistant guide rotation
-`docs/.well-known/assistant-guide.txt` targets Level 4 provenance under profile 2.0.0. The served bytes, sidecar manifest, and DNS TXT record at `_assistant-guide.delegated.watch` must agree. The repository-root `assistant-guide.txt` is a byte-identical review copy.
-- In the guide: raise `guide-version`, set `applies-to` to the new release range, set `last-reviewed`, and update every `exec-sha256` pin whose script changed (`scripts/check-runtime.js`, `scripts/demo-import.js`, `scripts/validate-data.js`).
-- Run `npm run build` to regenerate the repository-root `assistant-guide.txt` from the rotated served guide.
-- In `docs/.well-known/assistant-guide-manifest.txt`: set `guide-version`, `guide-sha256`, `guide-bytes`, `immutable-release-url`, `changelog-url`, and `released-at`.
-- `tests/assistant-guide.test.js` checks the root copy, pins, and manifest against the guide's actual bytes.
-- The DNS record is changed after the release pull request merges, never before: until the site serves the new guide, a new record value would not match it. Set a TTL of 3600 or less. Some DNS providers publish edits without changing the zone's SOA serial, so poll the record value on each authoritative nameserver, and allow up to an hour.
-- Between the merge and DNS catching up, the provenance check sees a hash mismatch. Change the record immediately after the merge.
+## 2. Assistant guide
+None. The guide, its manifest, and its DNS record were withdrawn at 0.8.0; `INTENT.md` says why. A release under a domain its maintainer controls can restore the guide and this step from the 0.7.0 tag.
 
 ## 3. Inventory
 Every edit to an inventoried file changes its pinned hash. After reviewing the diff, re-pin and confirm:
@@ -49,7 +43,7 @@ After `npm run build`, `git status` must show no change to a generated file. The
 ## 5. Release pull request
 - `main` accepts changes only through a pull request whose `verify (24.x, ubuntu-latest)` and `verify (26.x, ubuntu-latest)` checks pass, with no bypass.
 - A pull request showing zero checks has not been verified. Do not merge it.
-- Merge, then change the DNS record (section 2).
+- Merge.
 
 ## 6. Tag and GitHub Release
 On the merge commit, after CI passes on `main`:
@@ -61,7 +55,4 @@ Tags are SSH-signed and annotated. Create the GitHub Release titled with the bar
 
 ## 7. Verify
 - The tag resolves to the merge commit, and CI on that commit is green.
-- https://delegated.watch/ shows the new version. The root, `/demo/`, `/llms.txt`, `/sitemap.xml`, the assistant guide, and its manifest return 200; an unknown path returns 404.
-- The live guide's SHA-256 equals the manifest's `guide-sha256`, the tagged review copy's SHA-256, and the DNS record value on every authoritative nameserver. The manifest byte count and canonical URL match the served artifact.
-- Capture the hosted GuideCheck result for the released guide hash. Expect Level 3 with zero blocking findings. The hosted verifier caps results at Level 3 and reports declared anchors as unverified.
-- Record the independent DNS and artifact comparisons as provenance evidence. Claim achieved Level 4 only with a conformant verifier report for the exact guide hash, including its qualifying anchor and findings.
+- https://delegated.watch/ shows the new version. The root, `/demo/`, `/llms.txt`, and `/sitemap.xml` return 200; an unknown path, and the withdrawn `/.well-known/assistant-guide.txt`, return 404.

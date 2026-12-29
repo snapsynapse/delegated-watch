@@ -236,6 +236,114 @@ test("a completed append succeeds on retry with full calls and models", async ()
   assert.deepEqual(receipt.models, ["model-after-append", "model-before-append"]);
 });
 
+// Newer rollouts log every API response as a top-level record. A remote
+// compaction appears only there: no token_count event reports it.
+const usageRecord = (timestamp, recorded, running, sessionId = "00000000-0000-0000-0000-00000000aaaa") =>
+  JSON.stringify({ timestamp, type: "token_usage_record", payload: { session_id: sessionId, thread_id: sessionId, response_id: "resp_synthetic", usage: recorded, thread_token_usage: running } });
+
+test("a remote compaction that no token_count reports is counted, and one that a token_count reports is not counted twice", async () => {
+  const { cwd, env } = await sandbox("codex-compaction-");
+  const sessions = join(cwd, "sessions");
+  await mkdir(sessions);
+  await writeFile(join(sessions, "rollout-a.jsonl"), [
+    JSON.stringify({ type: "turn_context", payload: { model: "test-model" } }),
+    usageRecord("2026-01-02T07:30:00Z", usage(100, 0, 20), usage(100, 0, 20)),
+    tokenCount("2026-01-02T07:30:00Z", usage(100, 0, 20), usage(100, 0, 20)),
+    usageRecord("2026-01-02T07:31:00Z", usage(900, 800, 30), usage(1000, 800, 50)),
+    usageRecord("2026-01-02T07:32:00Z", usage(200, 0, 40), usage(1200, 800, 90)),
+    tokenCount("2026-01-02T07:32:00Z", usage(200, 0, 40), usage(300, 0, 60))
+  ].join("\n") + "\n");
+
+  const result = run(cwd, env, ["--sessions", sessions, "--tag", "example-laptop", "--dry-run"]);
+  assert.equal(result.status, 0, result.stderr);
+  const [receipt, ...rest] = receiptsIn(result.stdout);
+  assert.equal(rest.length, 0);
+  // Two reported responses, 120 and 240, plus the compaction: 900 - 800 cached + 30.
+  assert.equal(receipt.tokens, 120 + 240 + 130);
+  assert.equal(receipt.calls, 3);
+  assert.match(receipt.provenance, /1 remote compaction response\(s\) counted from token_usage_record/);
+  assert.match(receipt.provenance, /cached_input 800 excluded/);
+  assert.match(result.stderr, /1 remote compaction response\(s\) counted/);
+});
+
+test("a rollout with no unreported response says nothing about compactions", async () => {
+  const { cwd, env } = await sandbox("codex-compaction-none-");
+  const sessions = join(cwd, "sessions");
+  await mkdir(sessions);
+  await writeFile(join(sessions, "rollout-a.jsonl"), [
+    usageRecord("2026-01-02T07:30:00Z", usage(100, 0, 20), usage(100, 0, 20)),
+    tokenCount("2026-01-02T07:30:00Z", usage(100, 0, 20), usage(100, 0, 20))
+  ].join("\n") + "\n");
+  const result = run(cwd, env, ["--sessions", sessions, "--tag", "example-laptop", "--dry-run"]);
+  const [receipt] = receiptsIn(result.stdout);
+  assert.equal(receipt.tokens, 120);
+  assert.equal(receipt.calls, 1);
+  assert.doesNotMatch(receipt.provenance, /compaction/);
+});
+
+test("a compaction inside a copied fork's inherited prefix is counted through the parent only", async () => {
+  const { cwd, env } = await sandbox("codex-compaction-fork-");
+  const sessions = join(cwd, "sessions");
+  await mkdir(sessions);
+  const parentId = "00000000-0000-0000-0000-000000000001";
+  const childId = "00000000-0000-0000-0000-000000000002";
+  const history = (day) => [
+    tokenCount(`${day}T07:30:00Z`, usage(100, 0, 0), usage(100, 0, 0)),
+    usageRecord("2026-01-02T07:30:30Z", usage(40, 0, 10), usage(140, 0, 10), parentId),
+    tokenCount(`${day}T07:31:00Z`, usage(200, 0, 0), usage(300, 0, 0))
+  ];
+  await writeFile(join(sessions, "rollout-parent.jsonl"), [sessionMeta(parentId), ...history("2026-01-02")].join("\n") + "\n");
+  await writeFile(join(sessions, "rollout-child.jsonl"), [
+    sessionMeta(childId, parentId, null, "2026-01-03T07:00:00Z"),
+    sessionMeta(parentId, null, null, "2026-01-03T07:00:01Z"),
+    ...history("2026-01-03"),
+    threadSettingsApplied("2026-01-03T07:00:04Z", childId),
+    tokenCount("2026-01-03T07:32:00Z", usage(50, 0, 0), usage(350, 0, 0))
+  ].join("\n") + "\n");
+
+  const result = run(cwd, env, ["--sessions", sessions, "--tag", "example-laptop", "--dry-run"]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(receiptsIn(result.stdout).map(({ date, tokens, calls }) => ({ date, tokens, calls })), [
+    { date: "2026-01-02", tokens: 350, calls: 3 },
+    { date: "2026-01-03", tokens: 50, calls: 1 }
+  ]);
+  assert.match(result.stderr, /3 inherited fork events skipped/);
+  assert.match(result.stderr, /1 remote compaction response\(s\) counted/);
+});
+
+test("the same compaction repeated in a resumed rollout is counted once, and a different one in the same session is counted too", async () => {
+  const { cwd, env } = await sandbox("codex-compaction-resumed-");
+  const sessions = join(cwd, "sessions");
+  await mkdir(sessions);
+  const first = usageRecord("2026-01-02T07:30:00Z", usage(40, 0, 10), usage(40, 0, 10));
+  await writeFile(join(sessions, "rollout-a.jsonl"), `${first}\n`);
+  await writeFile(join(sessions, "rollout-b.jsonl"), [
+    first,
+    usageRecord("2026-01-02T08:30:00Z", usage(40, 0, 10), usage(80, 0, 20))
+  ].join("\n") + "\n");
+
+  const result = run(cwd, env, ["--sessions", sessions, "--tag", "example-laptop", "--dry-run"]);
+  assert.equal(result.status, 0, result.stderr);
+  const [receipt] = receiptsIn(result.stdout);
+  assert.equal(receipt.tokens, 100);
+  assert.equal(receipt.calls, 2);
+  assert.match(result.stderr, /1 duplicates skipped/);
+});
+
+test("a usage record with malformed counters fails closed and writes nothing", async () => {
+  const { cwd, env } = await sandbox("codex-compaction-malformed-");
+  const sessions = join(cwd, "sessions");
+  await mkdir(sessions);
+  await writeFile(join(sessions, "rollout-a.jsonl"), [
+    usageRecord("2026-01-02T07:30:00Z", { input_tokens: "40", output_tokens: 10 }, usage(40, 0, 10)),
+    tokenCount("2026-01-02T07:31:00Z", usage(100, 0, 0), usage(100, 0, 0))
+  ].join("\n") + "\n");
+  const result = run(cwd, env, ["--sessions", sessions, "--tag", "example-laptop", "--dry-run"]);
+  assert.notEqual(result.status, 0);
+  assert.equal(receiptsIn(result.stdout).length, 0);
+  assert.match(result.stderr, /malformed interior Codex JSONL record/);
+});
+
 test("copied fork history counts inherited token events once", async () => {
   const { cwd, env } = await sandbox("codex-copied-fork-");
   const sessions = join(cwd, "sessions");
