@@ -73,6 +73,14 @@ check("served tree fully scannable", unscannable.length ? "FAIL" : "ok",
 check(`${SERVED_DIR}/ exists and has content`, servedFiles.length ? "ok" : "FAIL",
   servedFiles.length ? `${servedFiles.length} files` : "nothing to serve");
 
+// The assistant guide was withdrawn at 0.8.0 because its proof of origin was a
+// DNS record on a domain that is not being renewed. Anything under
+// /.well-known/ claims an authority this site no longer backs, so a file that
+// reappears there fails rather than warns.
+const wellKnown = servedFiles.filter((file) => file.startsWith(join(SERVED_DIR, ".well-known")));
+check("nothing served under /.well-known/", wellKnown.length ? "FAIL" : "ok",
+  wellKnown.length ? `withdrawn tree is back: ${wellKnown.join(", ")}` : "");
+
 // Platform config GitHub Pages needs for branch-folder publishing.
 for (const required of ["CNAME", ".nojekyll", "robots.txt"]) {
   const present = servedFiles.some((file) => file === join(SERVED_DIR, required));

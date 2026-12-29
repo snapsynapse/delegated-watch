@@ -2,6 +2,9 @@
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 `INTENT.md` carries the decision log: why choices were made. This file records what changed.
 ## [Unreleased]
+### Added
+- `tests/release-consistency.test.js` holds the release's repeated claims to each other: one version and one date across every version site, a status badge that matches `INTENT.md` and suits the version, the tense of the 1.0.0 freeze, relative links and quoted section pointers that resolve, and no link to the project's domain in a document a reader follows.
+- `npm run eval:served` fails when anything is served under `/.well-known/`, where the withdrawn assistant guide lived.
 ## [0.8.0] - 2026-12-28
 0.8.0 is the release candidate for 1.0.0, the final planned release. 1.0.0 will be the same code once the candidate has passed its remaining checks.
 ### Upgrading
