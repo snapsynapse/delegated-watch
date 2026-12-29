@@ -160,7 +160,6 @@ test('the candidate .github tree contains only its declared files', () => {
     '.github/ISSUE_TEMPLATE/config.yml',
     '.github/ISSUE_TEMPLATE/feature_request.md',
     '.github/PULL_REQUEST_TEMPLATE.md',
-    '.github/dependabot.yml',
     '.github/repository-settings.json',
     '.github/workflows/ci.yml',
     '.github/workflows/codeql.yml'

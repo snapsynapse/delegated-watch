@@ -12,6 +12,14 @@ All notable changes to this project are documented here. Format follows [Keep a 
 - `DATA_CONTRACT.md` documents the dedupe convention of four readers that shipped without one: Gemini CLI and Qwen Code, Copilot CLI, Cursor, and Zed, plus the OpenAI-compatible capture. Their behavior is unchanged.
 - `README.md` states the supported platforms: Node 24.18 or later on the 24 line or Node 26; macOS checked against real installs; Linux in CI against synthetic fixtures only; Windows untested.
 - `SURFACES.md`, `CONTRIBUTING.md`, `INTENT.md` and `DATA_CONTRACT.md` no longer say extractors are being ported. None were; every reader that exists ships.
+- The project is Inactive. The README badge and `INTENT.md` say so, and the README carries the standing record: why development stopped, what was finished first, and where the code lives.
+- The home page is the record of the project and no longer an invitation to install it. It says the domain is not being renewed and that the README is the record that lasts.
+- `SECURITY.md` no longer promises a next release. Only the final release is supported, and a serious report is fixed as time allows.
+- `CONTRIBUTING.md` says how to update a pinned Action by hand.
+### Removed
+- The assistant guide, its manifest, its root review copy, `scripts/copy-assistant-guide.js`, and `tests/assistant-guide.test.js`. The guide's proof of origin was a DNS record on the project's domain, which is not being renewed; whoever registers the domain next could publish a guide that verifies. `INTENT.md` records the decision. Restore from the 0.7.0 tag under a domain you control.
+- `.github/dependabot.yml`. Nothing is scheduled to review its pull requests.
+- The "Report an issue" and "Assistant guide" links in the page footers.
 ### Fixed
 - `npm run extract:claude-code` reads Claude Code's `calls.jsonl.record` files. Since late 2026 Claude Code keeps a sub-agent's model-call log under that name, and the reader treated any unknown `.jsonl.*` file as an unreadable transcript, so on a current install the whole `claude_code` source was refused and nothing was written. The log is plain JSONL and is now read like a transcript. Compressed and other unknown formats still make the store unknown.
 - `npm run extract:codex` counts remote compaction requests. On OpenAI models a compaction is an API response that no `token_count` event reports, so it was missed. Newer rollouts log every response as a top-level `token_usage_record`; one that no `token_count` in the same rollout reports is now counted, once per session, running thread total and usage. Codex's own `thread_token_usage` includes these responses. On one real store this added 481 responses and just under 1% to the Codex total.

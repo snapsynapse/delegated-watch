@@ -49,10 +49,6 @@
       "href": "https://github.com/snapsynapse/delegated-watch/blob/main/PRIVACY.md"
     },
     {
-      "label": "Report an issue",
-      "href": "https://github.com/snapsynapse/delegated-watch/issues"
-    },
-    {
       "label": "llms.txt",
       "href": "/llms.txt"
     }
@@ -74,10 +70,6 @@
       {
         "label": "Demo",
         "href": "/demo/"
-      },
-      {
-        "label": "Assistant guide",
-        "href": "/.well-known/assistant-guide.txt"
       },
       {
         "label": "Roadmap",

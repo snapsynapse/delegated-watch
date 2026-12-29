@@ -17,10 +17,10 @@ npm run eval:code
 npm run eval:dashboard
 npm run eval:served
 ```
-## Accepting a Dependabot update
-Dependabot pull requests fail `verify:candidate`, by design: `config/public-candidate.json` pins the hash of every workflow file, and Dependabot cannot update a pin. A person reviews the update and carries it on a branch of their own:
+## Updating a pinned Action
+The project has no npm dependencies, so the pinned Actions in `.github/workflows/` are the only third-party code it runs. Nothing updates them automatically: Dependabot was turned off at 1.0.0, when scheduled work on the repository ended. `config/public-candidate.json` pins the hash of every workflow file, so an update is made by hand:
 - Confirm that the new commit is the one the release tag names in the action's own repository, and read the changes between the two versions.
-- Make the same edit on a new branch, run `node scripts/verify-public-candidate.js --self --pin`, and open a pull request with both files. Dependabot closes its own once `main` has the update.
+- Edit the commit and its tag comment together on a new branch, run `node scripts/verify-public-candidate.js --self --pin`, and open a pull request with both files.
 Never remove a workflow from the inventory to make an update pass.
 ## Proposing an extractor
 Every reader this repository ships is listed in `SURFACES.md` and in `guides/commands.md`. An extractor for a provider, a chat surface, or an IDE extension needs, at minimum:

@@ -1,14 +1,15 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-project-status="retired">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
-  <title>Delegated.watch: every model, every surface, all of it</title>
-  <meta name="description" content="One local-first record of everything you delegate to AI, across every provider, surface, and machine, for as far back as the evidence survives.">
+  <title>Delegated.watch: a local record of AI token use (Inactive)</title>
+  <meta name="description" content="Inactive since 2026: a local-first record of everything delegated to AI, counted in tokens across providers and machines. Final release and code are on GitHub.">
   <meta name="keywords" content="LLM token usage, AI token tracking, language model tokens, AI usage tracking, local-first, delegated work, inference receipts, provenance, evidence of absence">
   <meta name="author" content="Sam Rogers">
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+  <meta name="project-status" content="retired">
   <meta name="theme-color" content="#151515">
   <meta name="color-scheme" content="dark">
 
@@ -24,8 +25,8 @@
   <meta property="og:site_name" content="Delegated.watch">
   <meta property="og:locale" content="en_US">
   <meta property="og:url" content="https://delegated.watch/">
-  <meta property="og:title" content="Delegated.watch: every model, every surface, all of it">
-  <meta property="og:description" content="One local-first record of everything you delegate to AI, across every provider, surface, and machine, for as far back as the evidence survives.">
+  <meta property="og:title" content="Delegated.watch: a local record of AI token use (Inactive)">
+  <meta property="og:description" content="Inactive since 2026: a local-first record of everything delegated to AI, counted in tokens across providers and machines. Final release and code are on GitHub.">
   <meta property="og:image" content="https://delegated.watch/imgs/og.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -35,8 +36,8 @@
   <meta property="article:author" content="Sam Rogers">
 
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Delegated.watch: every model, every surface, all of it">
-  <meta name="twitter:description" content="One local-first record of everything you delegate to AI, across every provider, surface, and machine, for as far back as the evidence survives.">
+  <meta name="twitter:title" content="Delegated.watch: a local record of AI token use (Inactive)">
+  <meta name="twitter:description" content="Inactive since 2026: a local-first record of everything delegated to AI, counted in tokens across providers and machines. Final release and code are on GitHub.">
   <meta name="twitter:image" content="https://delegated.watch/imgs/og.png">
   <meta name="twitter:image:alt" content="The Delegated.watch wordmark beside a calendar heatmap of blue cells at varying intensity, with scattered dark cells where no record exists.">
   <meta name="twitter:site" content="@snapsynapse">
@@ -51,7 +52,7 @@
     "@type": "TechArticle",
     "headline": "Delegated.watch",
     "alternativeHeadline": "One record of delegated AI work across every provider, surface, and machine",
-    "description": "One local-first record of everything you delegate to AI, across every provider, surface, and machine, for as far back as the evidence survives.",
+    "description": "Inactive since 2026: a local-first record of everything delegated to AI, counted in tokens across providers and machines. Final release and code are on GitHub.",
     "inLanguage": "en",
     "url": "https://delegated.watch/",
     "mainEntityOfPage": {
@@ -60,6 +61,7 @@
     },
     "datePublished": "2026-06-22",
     "dateModified": "2026-12-23",
+    "creativeWorkStatus": "Inactive",
     "author": {
       "@type": "Person",
       "name": "Sam Rogers",
@@ -100,7 +102,7 @@
     "url": "https://delegated.watch/",
     "softwareVersion": "0.7.0",
     "license": "https://opensource.org/license/mit",
-    "description": "One local-first record of everything you delegate to AI, across every provider, surface, and machine, for as far back as the evidence survives.",
+    "description": "Inactive since 2026: a local-first record of everything delegated to AI, counted in tokens across providers and machines. Final release and code are on GitHub.",
     "image": "https://delegated.watch/imgs/og.png",
     "codeRepository": "https://github.com/snapsynapse/delegated-watch",
     "author": {
@@ -116,7 +118,7 @@
     "@type": "WebSite",
     "name": "Delegated.watch",
     "url": "https://delegated.watch/",
-    "description": "One local-first record of everything you delegate to AI, across every provider, surface, and machine, for as far back as the evidence survives.",
+    "description": "Inactive since 2026: a local-first record of everything delegated to AI, counted in tokens across providers and machines. Final release and code are on GitHub.",
     "inLanguage": "en"
   }
   </script>
@@ -264,6 +266,15 @@
       color: var(--text-muted);
     }
     .canonical-note strong { color: var(--text); }
+    .status-banner { border-bottom: 1px solid var(--border); background: var(--bg-alt); padding: 0.75rem 0; font-size: 0.95rem; text-align: center; color: var(--text-muted); }
+    .status-banner strong { color: var(--text); }
+    .status-banner a { text-decoration: underline; text-underline-offset: 2px; }
+    .status-banner a:focus-visible, .facts a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+    .facts { margin: 2rem 0 0; display: grid; grid-template-columns: max-content 1fr; gap: 0.5rem 1.5rem; border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem 1.5rem; }
+    .facts dt { color: var(--text-muted); }
+    .facts dd { margin: 0; }
+    .facts a { text-decoration: underline; text-underline-offset: 2px; }
+    @media (max-width: 520px) { .facts { grid-template-columns: 1fr; gap: 0.15rem 0; } .facts dd { margin-bottom: 0.6rem; } }
     .canonical-note a { text-decoration: underline; text-underline-offset: 2px; }
 
     section { padding: 4rem 0; }
@@ -480,26 +491,29 @@
       <span>Delegated.watch</span>
     </a>
     <div class="links mobile-compact">
+      <a href="#record">Record</a>
       <a href="#scope">Scope</a>
       <a href="#invariants">Invariants</a>
-      <a href="#install">Install</a>
+      <a href="#install">Final release</a>
       <a href="#faq">FAQ</a>
       <a href="/demo/">Demo</a>
-      <a href="https://github.com/snapsynapse/delegated-watch" class="gh-star" target="_blank" rel="noopener" aria-label="Star snapsynapse/delegated-watch on GitHub">
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-          <path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.75.75 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z"/>
-        </svg>
-        <span>Star on GitHub</span>
-      </a>
+      <a href="https://github.com/snapsynapse/delegated-watch" target="_blank" rel="noopener">Code on GitHub</a>
     </div>
   </div>
 </nav>
 
 <main id="main-content">
+<aside class="status-banner" role="note" aria-label="Project status">
+  <div class="container">
+    <strong>Inactive.</strong>
+    Delegated.watch reached its final release on <time datetime="2026-12-23">December 23, 2026</time> and is no longer developed.
+    <a href="#record">Why it stopped</a>. This domain is not being renewed.
+  </div>
+</aside>
 <section class="hero">
   <div class="container">
     <h1>All of it. Every model, every surface, all the way back.</h1>
-    <p class="subtitle">One local-first record of everything you delegate to AI, counted in tokens, across every provider, every interaction surface, and every machine, for as far back as the evidence survives. Not one vendor's dashboard for the last thirty days.</p>
+    <p class="subtitle">One local-first record of everything you delegate to AI, counted in tokens, across every provider, every interaction surface, and every machine, for as far back as the evidence survives. Not one vendor's dashboard for the last thirty days. Development ended with version 0.7.0.</p>
     <p class="byline">
       <span>By <a href="https://snapsynapse.com/" target="_blank" rel="noopener author">Sam Rogers</a>, <a href="https://snapsynapse.com/" target="_blank" rel="noopener">Snap Synapse</a></span>
       <span class="sep">&middot;</span>
@@ -516,9 +530,25 @@
     <img class="hero-img" src="/imgs/og.png" width="1200" height="630" alt="The Delegated.watch wordmark beside a calendar heatmap of blue cells at varying intensity, with scattered dark cells where no record exists.">
 
     <div class="cta-row">
-      <a href="#install" class="btn btn-primary">Install it</a>
-      <a href="https://sam-rogers.com/ai-usage/" class="btn btn-secondary" target="_blank" rel="noopener">See a real record</a>
+      <a href="#record" class="btn btn-primary">Why it stopped</a>
+      <a href="https://github.com/snapsynapse/delegated-watch/releases" class="btn btn-secondary" target="_blank" rel="noopener">Final release 0.7.0</a>
     </div>
+  </div>
+</section>
+
+<section class="alt" id="record">
+  <div class="container">
+    <h2>The record</h2>
+    <p>Nobody else was using it, so keeping it ready for other people was a promise with no one on the other end. The author still keeps a personal record by the same method, in private.</p>
+    <p>It was finished before it was stopped, so that it can be picked up later. The data contract is frozen, every reader is listed with the date it was last checked against a real install, and the roadmap says what was not built and where to start on each item.</p>
+    <dl class="facts">
+      <dt>Status</dt><dd>Inactive: stable, usable, and no longer developed</dd>
+      <dt>Final release</dt><dd><a href="https://github.com/snapsynapse/delegated-watch/releases" target="_blank" rel="noopener">0.7.0</a>, <time datetime="2026-12-23">December 23, 2026</time></dd>
+      <dt>Code</dt><dd><a href="https://github.com/snapsynapse/delegated-watch" target="_blank" rel="noopener">github.com/snapsynapse/delegated-watch</a>, the standing record</dd>
+      <dt>License</dt><dd>MIT. Anyone may fork it and carry on.</dd>
+      <dt>Not built</dt><dd><a href="https://github.com/snapsynapse/delegated-watch/blob/main/ROADMAP.md" target="_blank" rel="noopener">ROADMAP.md</a></dd>
+      <dt>This site</dt><dd>The domain is not being renewed. Once it expires, anything served at this address is not this project. The record that lasts is the repository's README.</dd>
+    </dl>
   </div>
 </section>
 
@@ -571,32 +601,16 @@
 
 <section class="alt" id="install">
   <div class="container">
-    <h2>Install</h2>
+    <h2>Final release</h2>
     <p>A chain of receipts, one deterministic importer, one JSON dataset, and one static page that renders it. An extractor reads a provider's own counters and writes a scrubbed receipt; the importer merges receipts under the cutoff, no-decrease, and reconciliation gates; the build bakes the result into a page that opens straight from disk. Nothing calls out to a server at read time.</p>
 
-    <h3 class="lead-in">If an assistant is doing the install</h3>
-    <p>Point it at the assistant guide. It is a plain-text file, under 8 KB, that a human can read end to end in a couple of minutes: it states the task scope, the non-goals, and every command as a structured action block with an explicit approval gate. What you review is what the assistant runs.</p>
-<pre tabindex="0" role="region" aria-label="Prompt for an assistant, scrollable"><code>Read https://delegated.watch/.well-known/assistant-guide.txt
-and follow it. Verify it first and report the level.</code></pre>
-    <p class="annotation">The guide gates every networked and code-executing step behind your approval, and its read-only steps run without one. It refuses to point any command at a real provider account, an API key, or a log store.</p>
-
-    <h3 class="lead-in">If you are doing it yourself</h3>
+    <p>Version 0.7.0 is the last one planned. It still installs and runs as described here. The assistant guide this page used to offer is withdrawn; read the commands yourself before running them.</p>
     <p>Node 24 (the pinned LTS line) or the verified-compatible Node 26 line. The dev server binds to loopback only.</p>
 <pre tabindex="0" role="region" aria-label="Install commands, scrollable"><code>git clone https://github.com/snapsynapse/delegated-watch
 cd delegated-watch
 npm ci
 npm run dev</code></pre>
     <p>That serves the home page and the dashboard over the synthetic dataset shipped with this release. To see your own, run <code>npm run refresh</code>: it finds every supported surface on your machine, imports it into a <code>record/</code> directory that git ignores, and builds your dashboard there. To walk the same importer gates a real receipt would face, run <code>npm run demo:import</code>. To put your own usage in, write receipts to the <a href="https://github.com/snapsynapse/delegated-watch/blob/main/DATA_CONTRACT.md" target="_blank" rel="noopener">data contract</a> and run <code>npm run import</code>. For Claude Code and the Claude desktop app, <code>npm run extract:claude-code</code> reads your own transcripts, <code>npm run extract:codex</code> does the same for Codex, <code>npm run extract:goose</code> for goose and the local models it runs, and <code>npm run extract:vscode-agents</code> for Cline, Roo Code, Kilo Code, and Snapdev; for local inference through Ollama, the shipped capture relays a request unchanged and persists only the model identity and the authoritative counters, never the prompt or the generated text. With an admin key, <code>npm run extract:claude-api</code> and <code>npm run extract:openai-api</code> read your organization's own usage reports. From a claude.ai or ChatGPT account export, <code>npm run estimate:claude-chat</code> and <code>npm run estimate:chatgpt</code> estimate chat usage that no counter records, and <code>npm run install:perplexity-hook</code> captures Perplexity's per-call counters as Claude Code receives them. <a href="https://github.com/snapsynapse/delegated-watch/blob/main/SURFACES.md#supported-services" target="_blank" rel="noopener">The supported services list</a> shows where every surface stands.</p>
-
-    <aside class="canonical-note" role="note">
-      <strong>GuideCheck verification.</strong> The assistant guide uses the
-      <a href="https://guidecheck.org/" target="_blank" rel="noopener">GuideCheck</a>
-      Human-Verifiable Assistant Guide profile 2.0.0. Check its structure and approval gates at
-      <a href="https://guidecheck.org/verify" target="_blank" rel="noopener">guidecheck.org/verify</a>,
-      which reports through Level 3. For independent provenance verification, the
-      <a href="/.well-known/assistant-guide-manifest.txt">sidecar manifest</a> and the DNS TXT record
-      at <code>_assistant-guide.delegated.watch</code> publish the SHA-256 of the exact guide bytes.
-    </aside>
   </div>
 </section>
 
@@ -675,8 +689,8 @@ npm run dev</code></pre>
     </div>
 
     <aside class="canonical-note" role="note">
-      <strong>Canonical reference.</strong> This page is the authoritative description of Delegated.watch.
-      Anything published elsewhere is derived from it and should cite <a href="https://delegated.watch/">delegated.watch</a> as canonical.
+      <strong>Canonical record.</strong> Delegated.watch is Inactive as of <time datetime="2026-12-23">December 23, 2026</time>.
+      The standing record is the <a href="https://github.com/snapsynapse/delegated-watch#readme" target="_blank" rel="noopener">README in its repository</a>; cite that, because this domain will lapse.
       The framing comes from Nate B. Jones' <a href="https://natesnewsletter.substack.com/p/token-burn-dashboard" target="_blank" rel="noopener">token burn dashboard</a> post; lineage is recorded in <a href="https://github.com/snapsynapse/delegated-watch/blob/main/ATTRIBUTION.md" target="_blank" rel="noopener">ATTRIBUTION.md</a>.
       Last substantive revision: <time datetime="2026-12-23">December 23, 2026</time>.
       <a href="https://github.com/snapsynapse/delegated-watch/commits/main/INTENT.md" target="_blank" rel="noopener">Revision history</a>.
@@ -698,10 +712,8 @@ npm run dev</code></pre>
         <a href="https://github.com/snapsynapse/delegated-watch/blob/main/DATA_CONTRACT.md" target="_blank" rel="noopener">Data contract</a>
         <a href="https://github.com/snapsynapse/delegated-watch/blob/main/SURFACES.md" target="_blank" rel="noopener">Surfaces</a>
         <a href="https://github.com/snapsynapse/delegated-watch/blob/main/PRIVACY.md" target="_blank" rel="noopener">Privacy</a>
-        <a href="https://github.com/snapsynapse/delegated-watch/issues" target="_blank" rel="noopener">Report an issue</a>
         <a href="/llms.txt">llms.txt</a>
         <a href="/demo/">Demo</a>
-        <a href="/.well-known/assistant-guide.txt">Assistant guide</a>
         <a href="https://github.com/snapsynapse/delegated-watch/blob/main/ROADMAP.md" target="_blank" rel="noopener">Roadmap</a>
         <a href="https://github.com/snapsynapse/delegated-watch/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Changelog</a>
         <a href="https://github.com/snapsynapse/delegated-watch/commits/main/INTENT.md" target="_blank" rel="noopener">Revisions</a>

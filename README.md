@@ -1,10 +1,18 @@
 # Delegated.watch
 
-[![Project Status: WIP – Initial development is in progress, but there has not yet been a stable, usable release suitable for the public.](https://repostatus.org/badges/latest/wip.svg)](https://repostatus.org/#wip)
+[![Project Status: Inactive – The project has reached a stable, usable state but is no longer being actively developed; support/maintenance will be provided as time allows.](https://repostatus.org/badges/latest/inactive.svg)](https://repostatus.org/#inactive)
 A local-first record of the work you delegate to AI models, counted in tokens, that refuses to lower a committed number without a stated reason and is honest about what it cannot see.
 Tokens here are the units a language model consumes reading and writing text. Not cryptocurrency: there is no blockchain, no supply, no burning in that sense, and no token count is ever converted into money. Not to be confused with delegated.to, a different company.
 ![Dashboard rendering synthetic demonstration data](docs/screenshot.png)
-The site is at [delegated.watch](https://delegated.watch/); the dashboard above runs at [delegated.watch/demo/](https://delegated.watch/demo/) over synthetic demonstration data.
+The dashboard above renders synthetic demonstration data. `npm run dev` serves it from a checkout, as described under "Running it".
+## Record
+This README is the standing record of the project.
+- **Status.** Inactive, in the repostatus.org sense: stable, usable, and no longer developed. 1.0.0 is the final planned release.
+- **Why it stopped.** Nobody else was using it, so keeping it ready for other people was a promise with no one on the other end. The author still keeps a personal record by the same method, in private.
+- **What was finished first.** The release was completed so that the project can be picked up later. The data contract is frozen, `SURFACES.md` lists every reader with the date it was last checked against a real install, and `ROADMAP.md` says what was not built and where to start on each item.
+- **Where the code lives.** This repository. Anyone may fork it under the MIT license; nothing here needs the author's permission or involvement.
+- **The website.** The project was published at delegated.watch from September 2026. That domain is not being renewed. Once it expires, anything served at that address is not this project and was not written or checked by its author. Do not follow install instructions from it.
+- **Reports.** A serious defect may still be fixed as time allows; `SECURITY.md` says how to report one.
 ## A worked receipt, synthetic
 Every identity, date, and count in this section is invented. Nothing here is anyone's measured usage.
 A receipt is one source's counters for one day, written by an extractor or a capture tool after scrubbing. This one is the first of four in `fixtures/receipts/day-one.jsonl`, the fixture the demo imports. It is shown as data to read, not as a receipt to import into a record of your own.
@@ -92,9 +100,6 @@ Literal
 npm run dev
 ```
 It prints a loopback address. Open it, and its `/demo/` route for the dashboard, then press Control-C in the terminal to stop. It serves the shipped synthetic dataset, not the rows `demo:import` added, which were deleted with their temporary copies. Nothing is published.
-## Installing this with an agent
-Point the assistant at the [served assistant guide](https://delegated.watch/.well-known/assistant-guide.txt) and have it report the verifier, guide hash, achieved level, and blocking findings before it runs anything. The guide uses the [GuideCheck](https://guidecheck.org/) Human-Verifiable Assistant Guide profile 2.0.0. Its structured actions carry explicit approval gates. The hosted verifier checks through Level 3. The sidecar manifest and DNS TXT record at `_assistant-guide.delegated.watch` publish the guide's SHA-256 for independent provenance verification.
-The repository-root [review copy](assistant-guide.txt) has the same bytes as `docs/.well-known/assistant-guide.txt`. Every CI job checks the two copies, the byte profile, the approval gates, the `exec-sha256` pins, and the manifest against the guide's actual bytes.
 ## Three invariants
 - Unknown is never zero. A day with no recovered evidence is absent from the dataset entirely, not written in as a zero. A zero-token row is valid only when the source reports positive call activity or measured token components, and the dashboard renders that evidence differently from an absent day.
 - The day is not counted until it has ended. A row describes a whole calendar day in the configured timezone. By default the importer holds back the whole Sunday-to-Saturday week in progress and imports it once that week has fully elapsed, so the record ends on the last complete Saturday; `import_weeks: "daily"` in `config/profile.json` holds back only the day in progress.
@@ -146,9 +151,9 @@ The data contract is frozen at 1.0.0. `DATA_CONTRACT.md` says what a later versi
 ## Roadmap
 What was not built, where to start on each item, and what has been decided against permanently, is in [ROADMAP.md](ROADMAP.md).
 ## Status
-0.7.0. This release fixes the findings of a December 2026 security audit. Default machine labels are random, admin keys never follow a redirect, hook captures that look implausible wait for review, and a call the hook could not count is reported rather than lost. Read the upgrade notes in `CHANGELOG.md` before updating from 0.6.x. The importer holds back the week in progress by default, and personal records stay local unless their owner elects to publish them.
+1.0.0, the final planned release. It fixes two undercounts in the Codex and Claude Code readers, freezes the data contract, states the supported platforms as they were tested, and turns the roadmap into a guide for resuming the work. The assistant guide and its DNS record are withdrawn, and Dependabot is off. Read the upgrade notes in `CHANGELOG.md` before updating from 0.7.0: both reader fixes can raise past days. The importer holds back the week in progress by default, and personal records stay local unless their owner elects to publish them.
 ## Contributing
-Ground rules, commit conventions, and what a change to a design invariant requires are in [CONTRIBUTING.md](CONTRIBUTING.md). Report a vulnerability privately as described in [SECURITY.md](SECURITY.md), not in a public issue.
+The project is Inactive and takes no scheduled work; an archived repository accepts no issues or pull requests at all. A fork is the way to continue it. Ground rules, commit conventions, and what a change to a design invariant requires are in [CONTRIBUTING.md](CONTRIBUTING.md). Report a vulnerability privately as described in [SECURITY.md](SECURITY.md), not in a public issue.
 ## Attribution
 Origin, lineage, and license attribution are recorded in `ATTRIBUTION.md`.
 ## License

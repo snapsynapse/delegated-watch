@@ -82,9 +82,9 @@ jobs:
           # built from the same date the home page states.
           hash_outputs() {
             if command -v sha256sum >/dev/null 2>&1; then
-              sha256sum docs/index.html docs/demo/index.html docs/sitemap.xml assistant-guide.txt | awk '{print $1}'
+              sha256sum docs/index.html docs/demo/index.html docs/sitemap.xml | awk '{print $1}'
             else
-              shasum -a 256 docs/index.html docs/demo/index.html docs/sitemap.xml assistant-guide.txt | awk '{print $1}'
+              shasum -a 256 docs/index.html docs/demo/index.html docs/sitemap.xml | awk '{print $1}'
             fi
           }
 
@@ -94,7 +94,7 @@ jobs:
 
           if [ "$committed" != "$first" ]; then
             echo "A committed file differs from the build output. Run npm run build and commit the result."
-            git --no-pager diff --stat -- docs/ assistant-guide.txt
+            git --no-pager diff --stat -- docs/
             exit 1
           fi
 
