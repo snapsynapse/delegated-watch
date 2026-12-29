@@ -156,11 +156,16 @@ test("every quoted section pointer names a heading that exists", async () => {
 // site while the project still owns it.
 test("no document a reader follows links to the project's domain", async () => {
   const site = await json("config/site.json");
-  const pattern = new RegExp(`https?://(?:www\\.)?${site.domain.replace(/\./g, "\\.")}`, "i");
+  // Plain substrings, not a pattern built from the domain: a name spliced into
+  // a regular expression has to be escaped completely or it matches more, or
+  // less, than it says.
+  const domain = site.domain.toLowerCase();
+  const forms = ["https://", "http://"].flatMap((scheme) => [`${scheme}${domain}`, `${scheme}www.${domain}`]);
   const followed = DOCS.filter((doc) => !["CHANGELOG.md", "RELEASE_CHECKLIST.md", "INTENT.md"].includes(doc));
   const linking = [];
   for (const doc of followed) {
-    if (pattern.test(await read(doc))) linking.push(doc);
+    const text = (await read(doc)).toLowerCase();
+    if (forms.some((form) => text.includes(form))) linking.push(doc);
   }
   assert.deepEqual(linking, []);
 });

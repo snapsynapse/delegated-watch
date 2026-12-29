@@ -559,7 +559,7 @@
     "tests/receipt-schema.test.js": "9e1a7480f36f968fd3c2b90e77bf9dc89562b9345d439c55c11e709fb7678349",
     "tests/refresh-record.test.js": "a472f1904bd6edcd817eb8a90d7395e001fc706fbe1435e52f2b4e1cb10ea88b",
     "tests/relay-request.test.js": "8a891dff40771bf3a1988936149aaa36f40f12948cc2b80d7481b660ce2b61e4",
-    "tests/release-consistency.test.js": "b906e5300da63501fa213bf89333aedc63280447d95045a5e214eca42a83c292",
+    "tests/release-consistency.test.js": "a39d513080e9d5e982fc33cacfbdf129a629c48f007121092b51550345dc7de3",
     "tests/renderer-identity.test.js": "a1541096d87af684d24dd65ae3870c055e6dcc703413cff7c4d0a798f47644ed",
     "tests/roadmap-claims.test.js": "5886a7f8b40da2b75ce566668c034aa94fd9293c9a921ff5e54a49adbd6c30a8",
     "tests/runtime.test.js": "bba5f010219f95cdeccdf259170756ccdc48ded4ba88ddd1380d12fbbd3bd6d6",
