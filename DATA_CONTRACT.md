@@ -1,4 +1,29 @@
 # Data Contract
+## Stability
+This contract is frozen at 1.0.0. Active development ended with that release, so nothing here is scheduled to change. If work resumes, the rules below say what a later version may and may not do.
+| Part | Version at 1.0.0 | How it is versioned |
+|---|---|---|
+| Daily dataset, `public/data/daily-burn.json` | The shape in this document | The file is a bare array and carries no version field |
+| Receipt | 2 | `schema_version` on each receipt |
+| Token components | 1 | `schema_version` inside `token_components` |
+| Provider-reported cost | 1 | `schema_version` inside `provider_reported_cost` |
+| Known activity, `config/known-activity.json` | 1 | `schema_version` at the top of the file |
+A receipt with no `schema_version` is still accepted. It is checked only for a provider-reported cost, and it carries no authority.
+Under [Semantic Versioning](https://semver.org/spec/v2.0.0.html), these need a new major version, and a new `schema_version` where the part has one:
+- Removing or renaming a field, or changing what an existing field means. The headline rule for `tokens` is part of that meaning.
+- Narrowing the values a field accepts, or making an optional field required.
+- Removing a driver from the vocabulary, or changing what one means.
+- Changing a dedupe key so that receipts already imported would be counted again.
+- Refusing a receipt that conforms to version 2 as written here.
+- Changing a column of either CSV file. The wide file's columns are `date`, `timezone`, `total_tokens`, `driver`, `evidence`, `sources`, `fidelity`. The detail file's are `date`, `timezone`, `source`, `origin`, `tokens`, `calls`, `fidelity`, `authority`, `input_tokens`, `cached_input_tokens`, `cache_write_tokens`, `output_tokens`, `reasoning_tokens`, `component_scope`, `day_total_tokens`, `driver`, `evidence`.
+These may arrive in a minor version:
+- A new optional field. A consumer must ignore a field it does not know.
+- A new source id. Source ids are an open set, and a consumer must not assume the list in `SURFACES.md` is complete.
+- A new driver. The vocabulary shipped at 1.0.0 describes software work and has no word for study, personal administration, or other work outside it, so it is expected to grow. A consumer must tolerate a driver it does not know. The validator still rejects any driver that is not in its own list, so a misspelling fails.
+- A new provider-reported cost basis, coverage reason code, or dedupe convention for a new source.
+- A fix that makes a reader count usage it had missed. Past days can rise, and the changelog says so under Upgrading.
+Not part of the contract, and free to change in any version: console output, provenance and evidence wording, the generated pages' markup, the layout of `scratch/` and of the record directory apart from the dataset file, and the accepted-evidence ledger.
+The supported platforms are stated in `README.md`.
 ## File
 `public/data/daily-burn.json`
 ## Shape
@@ -93,18 +118,23 @@ The importer enforces these before any receipt reaches the dataset.
 - No private URLs.
 - `evidence` describes a work family or review signal generically. It must never reproduce a raw conversation title or any other identifying text.
 ## Dedupe keys
-Documented conventions for extractors you write against this contract. The claude_code, codex, goose, VS Code agent, claude_api, and openai_api extractors, the claude_chat and chatgpt estimators, and the perplexity, typesafe, and ollama captures ship with this release; the rest describe how a provider-specific extractor should key its receipts so the reconciliation rules in `scripts/lib/receipt-schema.js` apply correctly.
+How each shipped reader keys its receipts, and the convention for one you write against this contract. Every source convention below has a shipped reader except generic receipts, which describes how a new extractor should key its receipts so the reconciliation rules in `scripts/lib/receipt-schema.js` apply correctly.
 | Source convention | Key | Rule |
 |---|---|---|
 | claude_code | requestId | Latest timestamp wins. A streamed turn rewrites the same request under earlier partial counts before it settles. One exception: a record whose four counters are all zero never replaces one with real counters, and real counters always replace it, whatever the timestamps or read order. After an automatic compaction Claude Code can copy the last assistant record into a new transcript with its counters zeroed, under the same request id and timestamp. |
 | codex | cumulative token_count snapshot within one rollout | An adjacent repeated cumulative snapshot is skipped. A copied fork is excluded only when `forked_from_id` resolves to one parent and the complete inherited prefix is bounded by `forked_from_ordinal_exclusive` or a child-owned `thread_settings_applied` record. A missing response-item id assigned during fork persistence is the only normalized structural difference; two present unequal ids never match. Referenced forks remain additive for their local records. Missing, ambiguous, or unverified lineage retains surviving child evidence with durable `incomplete` coverage reasons as well as console warnings. Copied evidence with a missing parent can duplicate inherited usage and its reserialized timestamps do not establish the original usage date. Unrelated events are never deduped by equal token counts. Receipts key on account, machine, and day, so a backup of one store dedupes and distinct stores sum. A response that no `token_count` reports, which is how a remote compaction on an OpenAI model appears, is counted from its top-level `token_usage_record`: only when no `token_count` in the same rollout carries exactly its usage as `last_token_usage`, and once per session id, `thread_token_usage` and `usage`, so a resumed or forked rollout does not repeat it. |
 | goose | usage_ledger row, one per call | Receipts key on origin, source, and day. Local models take their family source id; calls goose routed to a hosted provider become `goose_<provider>` and may overlap that provider's own usage API. |
 | cline, roo_code, kilo, snapdev | hash of task id, request timestamp, and request index | Receipts key on account, machine, and day. Cache reads are excluded; a record whose counters fit both the legacy and inclusive conventions is refused unless `--token-convention` breaks the tie. |
+| gemini_cli, qwen_code | hash of source, session id, and message id | Each message counts once, from its latest record that carries tokens. Receipts key on account, machine, and day. Cached input is excluded. |
+| copilot_cli | hash of source, session, shutdown event, and model | Only a session's shutdown totals survive on disk, and they are cumulative. Each shutdown contributes its increase over the previous one, dated by the shutdown; a total that falls is a fresh start. Receipts key on account, machine, and day. Cache reads are excluded. |
+| cursor | hash of source and the message's storage key | One row per message. A message whose counts are both zero carries no evidence and is skipped. Counts are recorded as Cursor reports them, with tool authority. Receipts key on account, machine, and day. |
+| zed_agent | hash of source and thread id | A thread carries one cumulative total and no per-request times, so the whole thread is dated by the day it was created and that date never moves. Receipts key on account, machine, and day. Cache reads are excluded. |
 | claude_api, openai_api | account and day | One account-labeled receipt per day from the provider's organization report, with provider authority. Cache reads and cached input are excluded. The report can overlap client-side sources that used the same organization's keys, so both sources remain quarantined until a reconciliation verdict is recorded. Anthropic currently has one global reconciliation mode. OpenAI identities bind each decision and display alias to one unique stable non-secret organization scope and use a full SHA-256 scope fingerprint so organizations cannot collide or be configured under multiple aliases. |
 | claude_chat, claude_design, chatgpt | conversation and message id | Estimated receipts, one per account and day. Overlapping or repeated exports dedupe by message, and a hash of the claude.ai message identity is kept so a later export is recognized after the first is deleted. |
 | perplexity_api | response id | The API response's own identifier. Two independent captures of the same call reconcile to one receipt instead of double counting. |
 | typesafe_api | SHA-256 of the canonical response | No request id is exposed, so byte-identical responses collapse to one receipt. |
 | ollama | one receipt per captured call | Each relayed request and response pair is its own receipt; nothing is pre-aggregated before capture. |
+| OpenAI-compatible capture, one source id per provider | response id | The response's own `id`, or a random identifier when the endpoint returns none. The relay is the only path that sees the call and it writes one receipt per call, so there is no second copy to reconcile. The response is deliberately not hashed into a key: two calls that return identical responses are two calls. Cached prompt tokens are excluded. Streaming is refused. |
 | generic receipts | snapshot_key | Dominance rules apply: a higher token-and-call snapshot replaces a lower one, a lower one is rejected, and two snapshots that disagree in opposite directions fail the import closed. |
 ## Known activity: surfaces you cannot count
 Some surfaces evidence that work happened without supporting a token figure. A consumer chat product reporting a quota or a message window, and nothing a client can read as a count, is the common case. Writing a guess into the dataset would break the first design invariant, and leaving the surface out entirely reports its absence as though nothing happened there.

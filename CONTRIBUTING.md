@@ -23,7 +23,7 @@ Dependabot pull requests fail `verify:candidate`, by design: `config/public-cand
 - Make the same edit on a new branch, run `node scripts/verify-public-candidate.js --self --pin`, and open a pull request with both files. Dependabot closes its own once `main` has the update.
 Never remove a workflow from the inventory to make an update pass.
 ## Proposing an extractor
-This release ships `extract:claude-code`, `extract:codex`, `extract:goose`, `extract:vscode-agents`, `extract:claude-api`, `extract:openai-api`, `estimate:claude-chat`, `estimate:chatgpt`, `perplexity:capture`, `typesafe:capture`, and `ollama:capture`; the other tested extractors listed in `SURFACES.md` are being ported. An extractor, new or ported, for a provider, a chat surface, or an IDE extension needs, at minimum:
+Every reader this repository ships is listed in `SURFACES.md` and in `guides/commands.md`. An extractor for a provider, a chat surface, or an IDE extension needs, at minimum:
 - Conformance to the receipt contract in `DATA_CONTRACT.md`, including `schema_version: 2` and a dedupe key documented in its "Dedupe keys" table.
 - A verified dependency closure against the store it reads: know exactly which files or endpoints it touches and what changes their shape.
 - A test proving that an absent source reads as unavailable, never as a measured zero. This is the single most important test a new extractor can carry, because a script that gets it wrong produces a dataset that looks complete and is not.

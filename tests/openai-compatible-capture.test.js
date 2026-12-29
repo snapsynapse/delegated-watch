@@ -132,3 +132,27 @@ test("a key is never sent in clear text to another machine", async () => {
   // Without a key there is nothing to protect, so the request is attempted.
   assert.equal((await run(["--base-url", gateway, "--source", "house"], { model: "m" })).status, 3);
 });
+
+test("identity is the response id when there is one, and never a hash of the response when there is not", async () => {
+  const usage = { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 };
+  const request = { model: "qwen3-14b", messages: [{ role: "user", content: "same question" }] };
+  const keysFor = async (body) => {
+    const api = await endpoint({ json: body });
+    try {
+      const runs = [];
+      for (let call = 0; call < 2; call += 1) runs.push(await run(["--provider", "lmstudio", "--base-url", api.url], request));
+      for (const result of runs) assert.equal(result.status, 0, result.stderr);
+      return runs.map((result) => result.receipts[0].snapshot_key);
+    } finally {
+      api.close();
+    }
+  };
+  const withId = completion(usage);
+  assert.equal(typeof withId.id, "string", "the fixture carries a response id");
+  const [first, second] = await keysFor(withId);
+  assert.equal(first, second, "one response id is one call, however often it is written");
+
+  const { id, ...withoutId } = withId;
+  const [third, fourth] = await keysFor(withoutId);
+  assert.notEqual(third, fourth, "two calls with identical responses and no id stay two calls");
+});

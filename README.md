@@ -119,7 +119,7 @@ The full surface register, every source id with the recovery state it can reach 
 Receipt JSONL, written by an extractor or a capture tool, is merged by `npm run import` under the gates described in `DATA_CONTRACT.md`. The result is `public/data/daily-burn.json`, the one dataset file. `npm run build` bakes it into `docs/demo/index.html`, a self-contained page that renders straight from disk, and renders the home page at `docs/index.html` from `src/landing.html`, with `docs/sitemap.xml` beside it. Neither served page is hand-edited, and every public URL either one names comes from `config/site.json`.
 The dataset shipped with this candidate is synthetic demonstration data, not anyone's real usage. Regenerate it with `npm run demo:data`, and walk the same importer gates a real receipt would face with `npm run demo:import`.
 ## Running it on your own record
-The goal is that you install this, point it at your own machine and accounts, and see all of your own delegated work: every surface, every provider, as far back as the evidence survives. [SURFACES.md](SURFACES.md#supported-services) keeps the one list of every surface: what ships, how each was verified, what is planned, and what cannot be counted.
+The goal is that you install this, point it at your own machine and accounts, and see all of your own delegated work: every surface, every provider, as far back as the evidence survives. [SURFACES.md](SURFACES.md#supported-services) keeps the one list of every surface: what ships, how each was verified, what was not built, and what cannot be counted.
 One command finds every surface this machine has, imports it, and builds your dashboard:
 Literal
 ```bash
@@ -136,6 +136,13 @@ The [guides](guides/README.md) take it from there, one per kind of source:
 - [Reading your record](guides/reading-your-record.md): the decisions the dashboard informs, shown on the synthetic dataset.
 - [Commands](guides/commands.md): every `npm run` script, one line each.
 For any other source, write receipts to the contract in `DATA_CONTRACT.md` and run `npm run import` against them. Writing an extractor for a service that is not yet supported is covered in `CONTRIBUTING.md`.
+## Supported platforms
+- **Node.** 24.18 or later on the Node 24 LTS line, which is the pinned line, or Node 26. `npm run check:runtime` refuses any other. There are no runtime dependencies.
+- **macOS.** Supported. Every reader checked against a real install was checked here, and `SURFACES.md` dates each check.
+- **Linux.** The test suite passes on Ubuntu on both Node lines in CI, against synthetic fixtures. No reader has been run against a real Linux install, so each tool's store location there follows its documentation and is unverified.
+- **Windows.** Untested. Nothing runs there in CI, and store locations and path handling are unverified.
+- **Browser.** The dashboard is one self-contained static page. A smoke test loads it in Chrome or Chromium where one is installed, and `INTENT.md` records the accessibility scans. No other browser was tested.
+The data contract is frozen at 1.0.0. `DATA_CONTRACT.md` says what a later version may change.
 ## Roadmap
 What was not built, where to start on each item, and what has been decided against permanently, is in [ROADMAP.md](ROADMAP.md).
 ## Status
