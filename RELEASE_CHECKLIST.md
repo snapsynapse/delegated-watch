@@ -13,7 +13,7 @@ Set the new version and the release date in every file below, in one change:
 `npm run build` regenerates `docs/index.html` and `docs/sitemap.xml` from these. Edit the build inputs for changes to those outputs.
 
 ## 2. Assistant guide
-None. The guide, its manifest, and its DNS record were withdrawn at 1.0.0; `INTENT.md` says why. A release under a domain its maintainer controls can restore the guide and this step from the 0.7.0 tag.
+None. The guide, its manifest, and its DNS record were withdrawn at 0.8.0; `INTENT.md` says why. A release under a domain its maintainer controls can restore the guide and this step from the 0.7.0 tag.
 
 ## 3. Inventory
 Every edit to an inventoried file changes its pinned hash. After reviewing the diff, re-pin and confirm:

@@ -18,7 +18,7 @@ npm run eval:dashboard
 npm run eval:served
 ```
 ## Updating a pinned Action
-The project has no npm dependencies, so the pinned Actions in `.github/workflows/` are the only third-party code it runs. Nothing updates them automatically: Dependabot was turned off at 1.0.0, when scheduled work on the repository ended. `config/public-candidate.json` pins the hash of every workflow file, so an update is made by hand:
+The project has no npm dependencies, so the pinned Actions in `.github/workflows/` are the only third-party code it runs. Nothing updates them automatically: Dependabot was turned off at 0.8.0, when scheduled work on the repository ended. `config/public-candidate.json` pins the hash of every workflow file, so an update is made by hand:
 - Confirm that the new commit is the one the release tag names in the action's own repository, and read the changes between the two versions.
 - Edit the commit and its tag comment together on a new branch, run `node scripts/verify-public-candidate.js --self --pin`, and open a pull request with both files.
 Never remove a workflow from the inventory to make an update pass.

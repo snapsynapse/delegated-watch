@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
-  <title>Delegated.watch: a local record of AI token use (Inactive)</title>
-  <meta name="description" content="Inactive since 2026: a local-first record of everything delegated to AI, counted in tokens across providers and machines. Final release and code are on GitHub.">
+  <title>Delegated.watch: a local record of AI token use</title>
+  <meta name="description" content="Development stopped in 2026: a local-first record of everything delegated to AI, counted in tokens across providers and machines. The code is on GitHub.">
   <meta name="keywords" content="LLM token usage, AI token tracking, language model tokens, AI usage tracking, local-first, delegated work, inference receipts, provenance, evidence of absence">
   <meta name="author" content="{{AUTHOR}}">
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
@@ -391,7 +391,7 @@
       <a href="#record">Record</a>
       <a href="#scope">Scope</a>
       <a href="#invariants">Invariants</a>
-      <a href="#install">Final release</a>
+      <a href="#install">Release</a>
       <a href="#faq">FAQ</a>
       <a href="{{DEMO}}">Demo</a>
       <a href="{{REPO}}" target="_blank" rel="noopener">Code on GitHub</a>
@@ -402,8 +402,8 @@
 <main id="main-content">
 <aside class="status-banner" role="note" aria-label="Project status">
   <div class="container">
-    <strong>Inactive.</strong>
-    Delegated.watch reached its final release on <time datetime="{{MODIFIED}}">{{MODIFIED_HUMAN}}</time> and is no longer developed.
+    <strong>Development has stopped.</strong>
+    Version {{VERSION}} of <time datetime="{{MODIFIED}}">{{MODIFIED_HUMAN}}</time> is the release candidate for 1.0.0, the final planned release.
     <a href="#record">Why it stopped</a>. This domain is not being renewed.
   </div>
 </aside>
@@ -418,7 +418,7 @@
 
     <div class="cta-row">
       <a href="#record" class="btn btn-primary">Why it stopped</a>
-      <a href="{{REPO}}/releases" class="btn btn-secondary" target="_blank" rel="noopener">Final release {{VERSION}}</a>
+      <a href="{{REPO}}/releases" class="btn btn-secondary" target="_blank" rel="noopener">Release {{VERSION}}</a>
     </div>
   </div>
 </section>
@@ -429,8 +429,8 @@
     <p>Nobody else was using it, so keeping it ready for other people was a promise with no one on the other end. The author still keeps a personal record by the same method, in private.</p>
     <p>It was finished before it was stopped, so that it can be picked up later. The data contract is frozen, every reader is listed with the date it was last checked against a real install, and the roadmap says what was not built and where to start on each item.</p>
     <dl class="facts">
-      <dt>Status</dt><dd>Inactive: stable, usable, and no longer developed</dd>
-      <dt>Final release</dt><dd><a href="{{REPO}}/releases" target="_blank" rel="noopener">{{VERSION}}</a>, <time datetime="{{MODIFIED}}">{{MODIFIED_HUMAN}}</time></dd>
+      <dt>Status</dt><dd>WIP until 1.0.0, then Inactive. Development has stopped.</dd>
+      <dt>Latest release</dt><dd><a href="{{REPO}}/releases" target="_blank" rel="noopener">{{VERSION}}</a>, <time datetime="{{MODIFIED}}">{{MODIFIED_HUMAN}}</time>, the release candidate for 1.0.0</dd>
       <dt>Code</dt><dd><a href="{{REPO}}" target="_blank" rel="noopener">github.com/snapsynapse/delegated-watch</a>, the standing record</dd>
       <dt>License</dt><dd>MIT. Anyone may fork it and carry on.</dd>
       <dt>Not built</dt><dd><a href="{{REPO}}/blob/main/ROADMAP.md" target="_blank" rel="noopener">ROADMAP.md</a></dd>
@@ -488,10 +488,10 @@
 
 <section class="alt" id="install">
   <div class="container">
-    <h2>Final release</h2>
+    <h2>Release</h2>
     <p>A chain of receipts, one deterministic importer, one JSON dataset, and one static page that renders it. An extractor reads a provider's own counters and writes a scrubbed receipt; the importer merges receipts under the cutoff, no-decrease, and reconciliation gates; the build bakes the result into a page that opens straight from disk. Nothing calls out to a server at read time.</p>
 
-    <p>Version {{VERSION}} is the last one planned. It still installs and runs as described here. The assistant guide this page used to offer is withdrawn; read the commands yourself before running them.</p>
+    <p>Version {{VERSION}} is the release candidate for 1.0.0, the last version planned. It installs and runs as described here. The assistant guide this page used to offer is withdrawn; read the commands yourself before running them.</p>
     <p>Node 24 (the pinned LTS line) or the verified-compatible Node 26 line. The dev server binds to loopback only.</p>
 <pre tabindex="0" role="region" aria-label="Install commands, scrollable"><code>git clone https://github.com/snapsynapse/delegated-watch
 cd delegated-watch
@@ -576,7 +576,7 @@ npm run dev</code></pre>
     </div>
 
     <aside class="canonical-note" role="note">
-      <strong>Canonical record.</strong> Delegated.watch is Inactive as of <time datetime="{{MODIFIED}}">{{MODIFIED_HUMAN}}</time>.
+      <strong>Canonical record.</strong> Development of Delegated.watch stopped with version {{VERSION}}, <time datetime="{{MODIFIED}}">{{MODIFIED_HUMAN}}</time>.
       The standing record is the <a href="{{REPO}}#readme" target="_blank" rel="noopener">README in its repository</a>; cite that, because this domain will lapse.
       The framing comes from Nate B. Jones' <a href="https://natesnewsletter.substack.com/p/token-burn-dashboard" target="_blank" rel="noopener">token burn dashboard</a> post; lineage is recorded in <a href="{{REPO}}/blob/main/ATTRIBUTION.md" target="_blank" rel="noopener">ATTRIBUTION.md</a>.
       Last substantive revision: <time datetime="{{MODIFIED}}">{{MODIFIED_HUMAN}}</time>.

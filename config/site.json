@@ -59,8 +59,8 @@
     "author_label": "Snap Synapse",
     "twitter": "@snapsynapse",
     "date_published": "2026-06-22",
-    "date_modified": "2026-12-23",
-    "version": "0.7.0",
+    "date_modified": "2026-12-28",
+    "version": "0.8.0",
     "same_as": [
       "https://github.com/snapsynapse/delegated-watch",
       "https://snapsynapse.com/"

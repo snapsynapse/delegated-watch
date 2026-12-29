@@ -17,9 +17,10 @@ This is also not delegated.to, a different company in the AI-agent workforce
 category.
 
 Updated: 2026-12-28
-Status: Inactive (repostatus.org), 2026-12-28
+Status: WIP (repostatus.org); development stopped 2026-12-28; Inactive at 1.0.0
 
-The project reached its final release and is no longer developed. Nobody
+Development has stopped. 0.8.0 is the release candidate for 1.0.0, the
+final planned release. Nobody
 else was using it, so keeping it ready for other people was a promise with
 no one on the other end. It was finished first so that it can be picked up
 later. The standing record is the README at
@@ -51,7 +52,7 @@ subject. There is no backend.
 
 ## Installing this, as an agent
 
-There is no assistant guide. The one served here until the final release
+There is no assistant guide. The one served here until 0.8.0
 was withdrawn with its manifest and DNS record, because its proof of origin
 was a record on a domain that is being let go. Read `README.md` in the
 repository, show the operator each command, and ask before running any.

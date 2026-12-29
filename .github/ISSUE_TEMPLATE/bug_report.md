@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Something behaves differently from what the documentation or the data contract says
+about: Something behaves differently from what the documentation or the data contract says. The project is no longer developed, so a fix comes as time allows
 title: ''
 labels: bug
 assignees: ''

@@ -2,19 +2,21 @@
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 `INTENT.md` carries the decision log: why choices were made. This file records what changed.
 ## [Unreleased]
+## [0.8.0] - 2026-12-28
+0.8.0 is the release candidate for 1.0.0, the final planned release. 1.0.0 will be the same code once the candidate has passed its remaining checks.
 ### Upgrading
 - Both fixes below can raise past days. Run `npm run extract:codex` and `npm run extract:claude-code` again, then `npm run import`. Usage whose transcripts or rollouts have already been deleted cannot be recovered.
 ### Changed
 - `SURFACES.md` gains a Checked column: the date each shipped reader was last run against a real install, and the tool version. Every local reader was run on 2026-12-24 and compared day by day with a separately tested record; the results, and what that run could not establish, are in "The 2026-12-24 check". Ollama moves to Real data after one live call, and the Anthropic and OpenAI usage reports after a live read on 2026-12-27. Cline's row says why it is still not counted.
 - `ROADMAP.md` is now a resume guide. Every unbuilt item says where to start, five items found in a December 2026 survey of comparable trackers are added, and a section records the field as it stood. In `SURFACES.md`, Planned becomes Not built and Researching becomes No counter found, because nothing is planned any longer.
 - `SURFACES.md` discloses that Claude Code's sub-agent output is a floor on sessions from June to October 2026. Claude Code wrote many sub-agent requests before they finished and never updated them. Measured on one real store; no reader can repair it.
-- `DATA_CONTRACT.md` is frozen and says so. A Stability section gives the version of each part of the contract, what needs a new major version, what a minor version may add, and what was never part of the contract. Both CSV files' columns are now part of it. A new driver may arrive in a minor version, so a consumer must tolerate one it does not know.
+- `DATA_CONTRACT.md` states the contract that freezes at 1.0.0. A Stability section gives the version of each part of the contract, what needs a new major version, what a minor version may add, and what was never part of the contract. Both CSV files' columns are now part of it. A new driver may arrive in a minor version, so a consumer must tolerate one it does not know.
 - `DATA_CONTRACT.md` documents the dedupe convention of four readers that shipped without one: Gemini CLI and Qwen Code, Copilot CLI, Cursor, and Zed, plus the OpenAI-compatible capture. Their behavior is unchanged.
 - `README.md` states the supported platforms: Node 24.18 or later on the 24 line or Node 26; macOS checked against real installs; Linux in CI against synthetic fixtures only; Windows untested.
 - `SURFACES.md`, `CONTRIBUTING.md`, `INTENT.md` and `DATA_CONTRACT.md` no longer say extractors are being ported. None were; every reader that exists ships.
-- The project is Inactive. The README badge and `INTENT.md` say so, and the README carries the standing record: why development stopped, what was finished first, and where the code lives.
+- Development has stopped. The badge stays WIP until 1.0.0, when the status becomes Inactive. The README carries the standing record: why development stopped, what was finished first, and where the code lives.
 - The home page is the record of the project and no longer an invitation to install it. It says the domain is not being renewed and that the README is the record that lasts.
-- `SECURITY.md` no longer promises a next release. Only the final release is supported, and a serious report is fixed as time allows.
+- `SECURITY.md` no longer promises a next release. Only the latest release is supported, and a serious report is fixed as time allows.
 - `CONTRIBUTING.md` says how to update a pinned Action by hand.
 ### Removed
 - The assistant guide, its manifest, its root review copy, `scripts/copy-assistant-guide.js`, and `tests/assistant-guide.test.js`. The guide's proof of origin was a DNS record on the project's domain, which is not being renewed; whoever registers the domain next could publish a guide that verifies. `INTENT.md` records the decision. Restore from the 0.7.0 tag under a domain you control.

@@ -47,9 +47,9 @@ const repo = site.links.find((link) => link.label === "Source")?.href;
 if (!repo) throw new Error(`${CONFIG}: links needs a "Source" entry naming the repository`);
 
 const TITLE = "Delegated.watch";
-const HEADLINE = "Delegated.watch: a local record of AI token use (Inactive)";
+const HEADLINE = "Delegated.watch: a local record of AI token use";
 const DESCRIPTION =
-  "Inactive since 2026: a local-first record of everything delegated to AI, counted in tokens across providers and machines. Final release and code are on GitHub.";
+  "Development stopped in 2026: a local-first record of everything delegated to AI, counted in tokens across providers and machines. The code is on GitHub.";
 const OG_IMAGE_ALT =
   "The Delegated.watch wordmark beside a calendar heatmap of blue cells at varying intensity, with scattered dark cells where no record exists.";
 
@@ -88,7 +88,6 @@ const structuredData = [
     mainEntityOfPage: { "@type": "WebPage", "@id": `${origin}/` },
     datePublished: landing.date_published,
     dateModified: landing.date_modified,
-    creativeWorkStatus: "Inactive",
     author: { "@type": "Person", name: landing.author, url: landing.author_url },
     publisher: { "@type": "Organization", name: "Snap Synapse LLC", url: landing.author_url },
     image: `${origin}/imgs/og.png`,

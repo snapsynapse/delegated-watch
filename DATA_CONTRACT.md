@@ -1,6 +1,6 @@
 # Data Contract
 ## Stability
-This contract is frozen at 1.0.0. Active development ended with that release, so nothing here is scheduled to change. If work resumes, the rules below say what a later version may and may not do.
+This contract freezes at 1.0.0. It is published in 0.8.0, the release candidate, exactly as it will be frozen. Active development has ended, so nothing here is scheduled to change. If work resumes, the rules below say what a later version may and may not do.
 | Part | Version at 1.0.0 | How it is versioned |
 |---|---|---|
 | Daily dataset, `public/data/daily-burn.json` | The shape in this document | The file is a bare array and carries no version field |
@@ -19,7 +19,7 @@ Under [Semantic Versioning](https://semver.org/spec/v2.0.0.html), these need a n
 These may arrive in a minor version:
 - A new optional field. A consumer must ignore a field it does not know.
 - A new source id. Source ids are an open set, and a consumer must not assume the list in `SURFACES.md` is complete.
-- A new driver. The vocabulary shipped at 1.0.0 describes software work and has no word for study, personal administration, or other work outside it, so it is expected to grow. A consumer must tolerate a driver it does not know. The validator still rejects any driver that is not in its own list, so a misspelling fails.
+- A new driver. The vocabulary frozen at 1.0.0 describes software work and has no word for study, personal administration, or other work outside it, so it is expected to grow. A consumer must tolerate a driver it does not know. The validator still rejects any driver that is not in its own list, so a misspelling fails.
 - A new provider-reported cost basis, coverage reason code, or dedupe convention for a new source.
 - A fix that makes a reader count usage it had missed. Past days can rise, and the changelog says so under Upgrading.
 Not part of the contract, and free to change in any version: console output, provenance and evidence wording, the generated pages' markup, the layout of `scratch/` and of the record directory apart from the dataset file, and the accepted-evidence ledger.
