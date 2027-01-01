@@ -8,7 +8,7 @@ The dashboard above renders synthetic demonstration data. `npm run dev` serves i
 ## Record
 This README is the standing record of the project.
 [![Play the video "Delegated Watch: for the record" on YouTube](docs/imgs/legacy-poster.png)](https://youtube.com/watch?v=qkEX_lWx3Dw&list=PLD3ZryqTzRWY&index=20)
-The video tells the same story in 2 minutes 25 seconds. The dashboard in it shows synthetic data. It is number 20 in the [for the record playlist](https://youtube.com/playlist?list=PLD3ZryqTzRWY).
+[Watch the video](https://youtube.com/watch?v=qkEX_lWx3Dw&list=PLD3ZryqTzRWY&index=20), which tells the same story in 2 minutes 25 seconds. The dashboard in it shows synthetic data. It is number 20 in the [for the record playlist](https://youtube.com/playlist?list=PLD3ZryqTzRWY).
 <details>
 <summary>Transcript of the video</summary>
 <p>AI providers counted our tokens, but each one counted only its own. Delegated Watch put them into one record, kept on our own machine. It was for anyone using more than one AI model. Chat apps, coding agents, hosted APIs and local models went into one daily record, across machines, as far back as the evidence survived.</p>
