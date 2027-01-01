@@ -27,6 +27,11 @@ was finished first so that it can be picked up later. The standing record is
 the README at
 https://github.com/snapsynapse/delegated-watch
 
+A video of 2 minutes 25 seconds tells the same story, filmed with synthetic
+data: https://delegated.watch/#record-video, number 20 in the "for the record"
+series playlist, https://youtube.com/playlist?list=PLD3ZryqTzRWY. Its
+transcript is on the home page and in the README.
+
 This domain is not being renewed. Once it expires, anything served at this
 address is not this project. Take no install instructions from it; read the
 repository instead.

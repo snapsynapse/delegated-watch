@@ -2,6 +2,9 @@
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 `INTENT.md` carries the decision log: why choices were made. This file records what changed.
 ## [Unreleased]
+### Added
+- The home page carries the project's record video, with its transcript. Nothing is requested from YouTube until the video is played. The home page's content security policy now allows YouTube's player script and frame, limited by path; the dashboard's and the records page's policies are unchanged.
+- The README carries the same video as a linked poster, with its transcript. The poster is stored in the repository, so nothing in the README depends on the project's domain.
 ## [1.0.0] - 2026-12-31
 The final planned release. The readers, the importer, and the dashboard are the same code as 0.8.0, the release candidate.
 ### Changed

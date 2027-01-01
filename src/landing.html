@@ -173,6 +173,19 @@
     .facts a { text-decoration: underline; text-underline-offset: 2px; }
     @media (max-width: 520px) { .facts { grid-template-columns: 1fr; gap: 0.15rem 0; } .facts dd { margin-bottom: 0.6rem; } }
     .canonical-note a { text-decoration: underline; text-underline-offset: 2px; }
+    /* The record video: a poster that becomes YouTube's player on click. */
+    .record-top { padding: 2rem 0 0; }
+    .record-video { scroll-margin-top: 8rem; position: relative; display: block; max-width: 860px; margin: 0 auto 1rem; aspect-ratio: 16 / 9; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: #000; }
+    .record-video img, .record-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: cover; }
+    .record-video .play { position: absolute; inset: 0; margin: auto; width: 84px; height: 84px; border-radius: 50%; background: rgba(0, 0, 0, 0.72); border: 2px solid #fff; display: flex; align-items: center; justify-content: center; }
+    .record-video .play svg { margin-left: 6px; }
+    .record-video:hover .play { background: #000; }
+    .record-video:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    .record-caption { max-width: 860px; margin: 0 auto 1.5rem; font-size: 0.9rem; color: var(--text-muted); text-align: center; }
+    .transcript { max-width: 860px; margin: 0 auto; border: 1px solid var(--border); border-radius: var(--radius); padding: 0.75rem 1rem; }
+    .transcript summary { cursor: pointer; font-weight: 600; }
+    .transcript summary:focus-visible, .record-caption a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .transcript p { margin: 0.75rem 0 0; color: var(--text-muted); }
 
     section { padding: 4rem 0; }
     section.alt { background: var(--bg-alt); }
@@ -407,6 +420,35 @@
     <a href="#record">Why it stopped</a>. This domain is not being renewed.
   </div>
 </aside>
+<section class="record-top" aria-label="Project record video">
+  <div class="container">
+    <!-- A plain link without JavaScript. With it, the click swaps in the player, and nothing is
+         requested from YouTube before that click. The player opens the numbered position in the
+         series playlist; data-video-id is the fallback when YouTube's player script does not load. -->
+    <a class="record-video" id="record-video"
+       href="{{VIDEO_PLAYLIST_URL}}"
+       data-playlist-id="{{VIDEO_PLAYLIST_ID}}"
+       data-playlist-index="{{VIDEO_POSITION}}"
+       data-video-id="{{VIDEO_ID}}"
+       data-video-title="{{VIDEO_TITLE}}"
+       aria-label="Play video: {{VIDEO_TITLE}} ({{VIDEO_LENGTH_SPOKEN}})">
+      <img src="/imgs/legacy-poster.png" width="1280" height="720" alt="">
+      <span class="play" aria-hidden="true">
+        <svg width="30" height="34" viewBox="0 0 30 34" fill="#fff" focusable="false"><path d="M0 0l30 17L0 34z"/></svg>
+      </span>
+    </a>
+    <p class="record-caption">{{VIDEO_LENGTH}} &middot; the dashboard in it shows synthetic data &middot; <a href="{{VIDEO_PLAYLIST_URL}}" target="_blank" rel="noopener">Watch on YouTube</a> (number {{VIDEO_POSITION}} in the series) &middot; <a href="#transcript">Transcript</a><br>Nothing loads from YouTube until you press play.</p>
+    <details class="transcript" id="transcript">
+      <summary>Transcript</summary>
+      <p>AI providers counted our tokens, but each one counted only its own. Delegated Watch put them into one record, kept on our own machine. It was for anyone using more than one AI model. Chat apps, coding agents, hosted APIs and local models went into one daily record, across machines, as far back as the evidence survived.</p>
+      <p>It started with Nate B. Jones, and a post about building a token burn dashboard. Sam wanted changes: local models counted too, and a history reaching back to the first public LLMs. We couldn't find a tool that did that. So Sam built one, and used it extensively. In September of twenty twenty-six, it became a public repository.</p>
+      <p>This was the dashboard, filmed with synthetic data. Each square was a day. A dashed square meant no evidence had been recovered, and unknown was never written down as zero. The importer protected that history. In this example, a new receipt tried to cut a recorded day from thirty-six thousand tokens to ten thousand. It was refused, because a falling number usually meant a lost log, not a better count.</p>
+      <p>Tools from different model families sat side by side, so we could compare usage from one to the next. And each number was marked exact or estimated. It also left the money out: no price table, no budgets, no cost estimates. Sam wanted a record for history and learning, not for billing.</p>
+      <p>Version one point oh was the final release, at the end of twenty twenty-six. The data format was frozen, and the roadmap became a guide to picking it up again.</p>
+      <p>When it began, we couldn't find another tool for this. By the end, many others had grown up to meet the need. Sam kept using it, and kept a personal record with it. But it didn't need to be maintained in public any longer. Delegated Watch: many models, one history. For the record.</p>
+    </details>
+  </div>
+</section>
 <section class="hero">
   <div class="container">
     <h1>All of it. Every model, every surface, all the way back.</h1>
@@ -600,6 +642,88 @@ npm run dev</code></pre>
     </div>
   </div>
 </footer>
+
+<script>
+  // Record video. Plays position N of the series playlist (data-playlist-id, data-playlist-index,
+  // counted from 1 as YouTube's playlist page numbers it), so a re-cut is swapped on YouTube
+  // without changing this page. Falls back to data-video-id, the cut this page shipped with.
+  (function () {
+    var link = document.getElementById('record-video');
+    if (!link) return;
+    // Following the caption's "Transcript" link opens the transcript.
+    var transcript = document.getElementById('transcript');
+    document.querySelectorAll('a[href="#transcript"]').forEach(function (a) {
+      a.addEventListener('click', function () { if (transcript) transcript.open = true; });
+    });
+    var title = link.dataset.videoTitle;
+    function singleFrame() {
+      var frame = document.createElement('iframe');
+      frame.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(link.dataset.videoId) + '?autoplay=1&rel=0';
+      frame.title = title;
+      frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+      frame.allowFullscreen = true;
+      frame.referrerPolicy = 'strict-origin-when-cross-origin';
+      return frame;
+    }
+    link.addEventListener('click', function (event) {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+      event.preventDefault();
+      var holder = document.createElement('div');
+      holder.className = 'record-video';
+      link.replaceWith(holder);
+      var list = link.dataset.playlistId;
+      var at = parseInt(link.dataset.playlistIndex, 10) - 1;
+      var done = false;
+      var left = false;
+      function fallback() {
+        if (done) return;
+        done = true;
+        var frame = singleFrame();
+        holder.replaceChildren(frame);
+        frame.focus();
+      }
+      if (!list || !(at >= 0)) return fallback();
+      var target = document.createElement('div');
+      holder.appendChild(target);
+      var timer = setTimeout(fallback, 8000);
+      window.onYouTubeIframeAPIReady = function () {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        new YT.Player(target, {
+          host: 'https://www.youtube-nocookie.com',
+          width: '100%',
+          height: '100%',
+          playerVars: { rel: 0 },
+          events: {
+            onReady: function (e) {
+              var frame = e.target.getIframe();
+              frame.title = title;
+              e.target.loadPlaylist({ list: list, listType: 'playlist', index: at });
+              frame.focus();
+            },
+            onStateChange: function (e) {
+              // YouTube's script resets the frame title; keep this page's.
+              var p = e.target;
+              p.getIframe().title = title;
+              // Play this project's video only. When the playlist moves on, cue this one again.
+              if (left) return;
+              if (e.data === YT.PlayerState.ENDED || (e.data === YT.PlayerState.PLAYING && p.getPlaylistIndex() !== at)) {
+                left = true;
+                var ids = p.getPlaylist();
+                if (ids && ids[at]) p.cueVideoById(ids[at]); else p.stopVideo();
+              }
+            }
+          }
+        });
+      };
+      var api = document.createElement('script');
+      api.src = 'https://www.youtube.com/iframe_api';
+      api.onerror = function () { clearTimeout(timer); fallback(); };
+      document.head.appendChild(api);
+    });
+  })();
+</script>
 
 </body>
 </html>

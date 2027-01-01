@@ -31,7 +31,7 @@ const chrome = process.env.CHROME_PATH || [
 ].find(executable);
 
 const TYPES = { ".html": "text/html; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".webmanifest": "application/manifest+json" };
-const ROUTES = { "/": "index.html", "/demo/": "demo/index.html", "/favicon.svg": "favicon.svg", "/site.webmanifest": "site.webmanifest", "/imgs/og.png": "imgs/og.png" };
+const ROUTES = { "/": "index.html", "/demo/": "demo/index.html", "/favicon.svg": "favicon.svg", "/site.webmanifest": "site.webmanifest", "/imgs/og.png": "imgs/og.png", "/imgs/legacy-poster.png": "imgs/legacy-poster.png" };
 const serve = async () => {
   const server = createServer(async (request, response) => {
     const file = ROUTES[request.url];
@@ -165,6 +165,7 @@ test("the built pages draw under their own content policy", {
     const home = await visit(browser, `${base}/`);
     assert.deepEqual(home.problems, [], "policy violations or script errors on the home page");
     assert.ok(await home.ask('document.querySelector(".hero-img").naturalWidth > 0'), "the hero image did not load");
+    assert.ok(await home.ask('document.querySelector(".record-video img").naturalWidth > 0'), "the video poster did not load");
     for (const url of [...demo.requests, ...home.requests]) assert.ok(url.startsWith(`${base}/`), `requested ${url}`);
 
     // The other half: the policy is in force, not merely present.

@@ -17,7 +17,7 @@
 
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
-import { withContentPolicy } from "./lib/content-policy.js";
+import { RECORD_VIDEO_SOURCES, withContentPolicy } from "./lib/content-policy.js";
 
 const TEMPLATE = "src/landing.html";
 const CONFIG = "config/site.json";
@@ -37,7 +37,9 @@ for (const [path, value] of [
   ["landing.date_modified", landing?.date_modified],
   ["landing.version", landing?.version],
   ["landing.live_example", landing?.live_example],
-  ["landing.live_example_label", landing?.live_example_label]
+  ["landing.live_example_label", landing?.live_example_label],
+  ...["title", "description", "playlist_id", "position", "video_id", "minutes", "seconds", "uploaded"]
+    .map((key) => [`landing.record_video.${key}`, landing?.record_video?.[key]])
 ]) {
   if (!value) throw new Error(`${CONFIG}: ${path} is required to build ${OUTPUT}`);
 }
@@ -45,6 +47,10 @@ for (const [path, value] of [
 const origin = `https://${site.domain}`;
 const repo = site.links.find((link) => link.label === "Source")?.href;
 if (!repo) throw new Error(`${CONFIG}: links needs a "Source" entry naming the repository`);
+
+const video = landing.record_video;
+const videoPlaylist = `https://youtube.com/playlist?list=${video.playlist_id}`;
+const videoAnchor = `${origin}/#record-video`;
 
 const TITLE = "Delegated.watch";
 const HEADLINE = "Delegated.watch: a local record of AI token use";
@@ -85,6 +91,7 @@ const structuredData = [
     description: DESCRIPTION,
     inLanguage: "en",
     creativeWorkStatus: "Inactive",
+    video: { "@id": videoAnchor },
     url: `${origin}/`,
     mainEntityOfPage: { "@type": "WebPage", "@id": `${origin}/` },
     datePublished: landing.date_published,
@@ -131,6 +138,20 @@ const structuredData = [
     url: `${origin}/`,
     description: DESCRIPTION,
     inLanguage: "en"
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "@id": videoAnchor,
+    name: video.title,
+    description: video.description,
+    thumbnailUrl: `${origin}/imgs/legacy-poster.png`,
+    uploadDate: video.uploaded,
+    duration: `PT${video.minutes}M${video.seconds}S`,
+    embedUrl: `https://www.youtube-nocookie.com/embed/videoseries?list=${video.playlist_id}&index=${video.position}`,
+    url: videoPlaylist,
+    inLanguage: "en",
+    isPartOf: { "@id": `${origin}/` }
   }
 ];
 
@@ -216,6 +237,13 @@ const values = {
   MODIFIED_HUMAN: humanDate(landing.date_modified),
   LIVE_EXAMPLE: escapeAttr(landing.live_example),
   LIVE_EXAMPLE_LABEL: escapeAttr(landing.live_example_label),
+  VIDEO_PLAYLIST_URL: escapeAttr(videoPlaylist),
+  VIDEO_PLAYLIST_ID: escapeAttr(video.playlist_id),
+  VIDEO_POSITION: video.position,
+  VIDEO_ID: escapeAttr(video.video_id),
+  VIDEO_TITLE: escapeAttr(video.title),
+  VIDEO_LENGTH: `${video.minutes}:${String(video.seconds).padStart(2, "0")}`,
+  VIDEO_LENGTH_SPOKEN: `${video.minutes} minutes ${video.seconds} seconds`,
   AUTHOR: escapeAttr(landing.author),
   AUTHOR_URL: escapeAttr(landing.author_url),
   AUTHOR_LABEL: escapeAttr(landing.author_label ?? "Snap Synapse")
@@ -224,7 +252,7 @@ const values = {
 const page = withContentPolicy(template.replace(/\{\{([A-Z_]+)\}\}/g, (match, key) => {
   if (!(key in values)) throw new Error(`${TEMPLATE}: no value for ${match}`);
   return values[key];
-}));
+}), RECORD_VIDEO_SOURCES);
 
 // A token that survived substitution is a literal "{{NAME}}" served to readers.
 // Cheaper to fail here than to find it in a search result.

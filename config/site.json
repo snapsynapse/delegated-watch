@@ -66,7 +66,22 @@
       "https://snapsynapse.com/"
     ],
     "note": "Byline and identity for the landing page. Dates: date_published is the first commit of the work that preceded this repository; date_modified is the latest release date.",
+    "record_video": {
+      "title": "Delegated Watch: for the record",
+      "description": "A local-first record of the work we delegated to AI models, counted in tokens. A record of Delegated Watch, made in December 2026: what it was for, where it came from, how it worked, and why it ended.",
+      "playlist_id": "PLD3ZryqTzRWY",
+      "position": 20,
+      "video_id": "qkEX_lWx3Dw",
+      "minutes": 2,
+      "seconds": 25,
+      "uploaded": "2026-12-31T18:09:52-08:00"
+    },
+    "note_record_video": "The page plays this position in the series playlist, counted from 1, so a re-cut is swapped on YouTube and the page does not change. video_id is the cut it shipped with and the fallback when YouTube's player script does not load.",
     "extra_links": [
+      {
+        "label": "Record video",
+        "href": "/#record-video"
+      },
       {
         "label": "Demo",
         "href": "/demo/"
