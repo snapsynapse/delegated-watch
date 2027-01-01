@@ -7,6 +7,18 @@ Tokens here are the units a language model consumes reading and writing text. No
 The dashboard above renders synthetic demonstration data. `npm run dev` serves it from a checkout, as described under "See the dashboard".
 ## Record
 This README is the standing record of the project.
+[![Play the video "Delegated Watch: for the record" on YouTube](docs/imgs/legacy-poster.png)](https://youtube.com/watch?v=qkEX_lWx3Dw&list=PLD3ZryqTzRWY&index=20)
+The video tells the same story in 2 minutes 25 seconds. The dashboard in it shows synthetic data. It is number 20 in the [for the record playlist](https://youtube.com/playlist?list=PLD3ZryqTzRWY).
+<details>
+<summary>Transcript of the video</summary>
+<p>AI providers counted our tokens, but each one counted only its own. Delegated Watch put them into one record, kept on our own machine. It was for anyone using more than one AI model. Chat apps, coding agents, hosted APIs and local models went into one daily record, across machines, as far back as the evidence survived.</p>
+<p>It started with Nate B. Jones, and a post about building a token burn dashboard. Sam wanted changes: local models counted too, and a history reaching back to the first public LLMs. We couldn't find a tool that did that. So Sam built one, and used it extensively. In September of twenty twenty-six, it became a public repository.</p>
+<p>This was the dashboard, filmed with synthetic data. Each square was a day. A dashed square meant no evidence had been recovered, and unknown was never written down as zero. The importer protected that history. In this example, a new receipt tried to cut a recorded day from thirty-six thousand tokens to ten thousand. It was refused, because a falling number usually meant a lost log, not a better count.</p>
+<p>Tools from different model families sat side by side, so we could compare usage from one to the next. And each number was marked exact or estimated. It also left the money out: no price table, no budgets, no cost estimates. Sam wanted a record for history and learning, not for billing.</p>
+<p>Version one point oh was the final release, at the end of twenty twenty-six. The data format was frozen, and the roadmap became a guide to picking it up again.</p>
+<p>When it began, we couldn't find another tool for this. By the end, many others had grown up to meet the need. Sam kept using it, and kept a personal record with it. But it didn't need to be maintained in public any longer. Delegated Watch: many models, one history. For the record.</p>
+</details>
+
 - **Status.** Inactive, in the repostatus.org sense: stable, usable, and no longer developed. 1.0.0 is the final planned release.
 - **Why it stopped.** When it began, the author could find no other tool that did this. Many have since grown up to meet the need, so it no longer has to be maintained in public. The author still uses it, and any further work on it happens in a private repository. A record kept with it is public at https://sam-rogers.com/ai-usage/.
 - **What was finished first.** The release was completed so that the project can be picked up later. The data contract is frozen, `SURFACES.md` lists every reader with the date it was last checked against a real install, and `ROADMAP.md` says what was not built and where to start on each item.
