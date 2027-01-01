@@ -19,10 +19,12 @@ category.
 Updated: 2026-12-31
 Status: Inactive (repostatus.org); development stopped 2026-12-28
 
-Development has stopped. 1.0.0 is the final planned release. Nobody else
-was using it, so keeping it ready for other people was a promise with no one
-on the other end. It was finished first so that it can be picked up
-later. The standing record is the README at
+Development has stopped. 1.0.0 is the final planned release. When it began,
+the author could find no other tool that did this. Many have since grown up to
+meet the need, so it no longer has to be maintained in public. The author
+still uses it, and any further work on it happens in a private repository. It
+was finished first so that it can be picked up later. The standing record is
+the README at
 https://github.com/snapsynapse/delegated-watch
 
 This domain is not being renewed. Once it expires, anything served at this
@@ -43,9 +45,8 @@ subject. There is no backend.
   it was, the three invariants that governed it, and what the record cannot
   see. It carries no data.
 - https://delegated.watch/demo/ is the dashboard, rendering invented
-  demonstration data. It is not a record of anyone's actual usage, and
-  publishing a personal record is a separate decision that has not been made.
-  Treat every figure on it as synthetic.
+  demonstration data. It is not a record of anyone's actual usage. Treat every
+  figure on it as synthetic.
 - https://sam-rogers.com/ai-usage/ is a real record published with this tool,
   linked from the home page as the worked example. It is not part of this site.
 
