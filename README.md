@@ -8,7 +8,7 @@ The dashboard above renders synthetic demonstration data. `npm run dev` serves i
 ## Record
 This README is the standing record of the project.
 - **Status.** Inactive, in the repostatus.org sense: stable, usable, and no longer developed. 1.0.0 is the final planned release.
-- **Why it stopped.** Nobody else was using it, so keeping it ready for other people was a promise with no one on the other end. The author still keeps a personal record by the same method, in private.
+- **Why it stopped.** When it began, the author could find no other tool that did this. Many have since grown up to meet the need, so it no longer has to be maintained in public. The author still uses it, and any further work on it happens in a private repository. A record kept with it is public at https://sam-rogers.com/ai-usage/.
 - **What was finished first.** The release was completed so that the project can be picked up later. The data contract is frozen, `SURFACES.md` lists every reader with the date it was last checked against a real install, and `ROADMAP.md` says what was not built and where to start on each item.
 - **Where the code lives.** This repository. Anyone may fork it under the MIT license; nothing here needs the author's permission or involvement.
 - **The website.** The project was published at delegated.watch from September 2026. That domain is not being renewed. Once it expires, anything served at that address is not this project and was not written or checked by its author. Do not follow install instructions from it.
