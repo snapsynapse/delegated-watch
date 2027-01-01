@@ -84,6 +84,7 @@ const structuredData = [
     alternativeHeadline: "One record of delegated AI work across every provider, surface, and machine",
     description: DESCRIPTION,
     inLanguage: "en",
+    creativeWorkStatus: "Inactive",
     url: `${origin}/`,
     mainEntityOfPage: { "@type": "WebPage", "@id": `${origin}/` },
     datePublished: landing.date_published,

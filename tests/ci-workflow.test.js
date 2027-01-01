@@ -155,7 +155,6 @@ test('the candidate .github tree contains only its declared files', () => {
   // repository is public and takes contributions, so contributor-facing
   // templates belong here. Anything arriving outside this list is unreviewed.
   assert.deepEqual(files.sort(), [
-    '.github/FUNDING.yml',
     '.github/ISSUE_TEMPLATE/bug_report.md',
     '.github/ISSUE_TEMPLATE/config.yml',
     '.github/ISSUE_TEMPLATE/feature_request.md',

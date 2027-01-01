@@ -1,13 +1,13 @@
 # Delegated.watch
 
-[![Project Status: WIP – Initial development is in progress, but there has not yet been a stable, usable release suitable for the public.](https://repostatus.org/badges/latest/wip.svg)](https://repostatus.org/#wip)
+[![Project Status: Inactive – The project has reached a stable, usable state but is no longer being actively developed; support/maintenance will be provided as time allows.](https://repostatus.org/badges/latest/inactive.svg)](https://repostatus.org/#inactive)
 A local-first record of the work you delegate to AI models, counted in tokens, that refuses to lower a committed number without a stated reason and is honest about what it cannot see.
 Tokens here are the units a language model consumes reading and writing text. Not cryptocurrency: there is no blockchain, no supply, no burning in that sense, and no token count is ever converted into money. Not to be confused with delegated.to, a different company.
 ![Dashboard rendering synthetic demonstration data](docs/screenshot.png)
 The dashboard above renders synthetic demonstration data. `npm run dev` serves it from a checkout, as described under "See the dashboard".
 ## Record
 This README is the standing record of the project.
-- **Status.** Development has stopped. 0.8.0 is the release candidate for 1.0.0, which will be the final planned release: the same code, once the candidate has passed its remaining checks. The badge says WIP until then, because a 0.x release is not a stable one. At 1.0.0 the status becomes Inactive in the repostatus.org sense: stable, usable, and no longer developed.
+- **Status.** Inactive, in the repostatus.org sense: stable, usable, and no longer developed. 1.0.0 is the final planned release.
 - **Why it stopped.** Nobody else was using it, so keeping it ready for other people was a promise with no one on the other end. The author still keeps a personal record by the same method, in private.
 - **What was finished first.** The release was completed so that the project can be picked up later. The data contract is frozen, `SURFACES.md` lists every reader with the date it was last checked against a real install, and `ROADMAP.md` says what was not built and where to start on each item.
 - **Where the code lives.** This repository. Anyone may fork it under the MIT license; nothing here needs the author's permission or involvement.
@@ -147,11 +147,11 @@ For any other source, write receipts to the contract in `DATA_CONTRACT.md` and r
 - **Linux.** The test suite passes on Ubuntu on both Node lines in CI, against synthetic fixtures. No reader has been run against a real Linux install, so each tool's store location there follows its documentation and is unverified.
 - **Windows.** Untested. Nothing runs there in CI, and store locations and path handling are unverified.
 - **Browser.** The dashboard is one self-contained static page. A smoke test loads it in Chrome or Chromium where one is installed, and `INTENT.md` records the accessibility scans. No other browser was tested.
-The data contract in this release is the one that freezes at 1.0.0. `DATA_CONTRACT.md` says what a later version may change.
+The data contract is frozen at 1.0.0. `DATA_CONTRACT.md` says what a later version may change.
 ## Roadmap
 What was not built, where to start on each item, and what has been decided against permanently, is in [ROADMAP.md](ROADMAP.md).
 ## Status
-0.8.0, the release candidate for 1.0.0. It fixes two undercounts in the Codex and Claude Code readers, settles the data contract that freezes at 1.0.0, states the supported platforms as they were tested, and turns the roadmap into a guide for resuming the work. The assistant guide and its DNS record are withdrawn, and Dependabot is off. Read the upgrade notes in `CHANGELOG.md` before updating from 0.7.0: both reader fixes can raise past days. The importer holds back the week in progress by default, and personal records stay local unless their owner elects to publish them.
+1.0.0, the final planned release. Its readers, importer, and dashboard are the same code as 0.8.0. The data contract is frozen, the supported platforms are stated as they were tested, and the roadmap is a guide for resuming the work. Read the 0.8.0 upgrade notes in `CHANGELOG.md` before updating from 0.7.0 or earlier: two reader fixes can raise past days. The importer holds back the week in progress by default, and personal records stay local unless their owner elects to publish them.
 ## Contributing
 Development has stopped and no work is scheduled; an archived repository accepts no issues or pull requests at all. A fork is the way to continue it. Ground rules, commit conventions, and what a change to a design invariant requires are in [CONTRIBUTING.md](CONTRIBUTING.md). Report a vulnerability privately as described in [SECURITY.md](SECURITY.md), not in a public issue.
 ## Attribution

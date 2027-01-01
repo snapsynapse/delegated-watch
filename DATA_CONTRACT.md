@@ -1,6 +1,6 @@
 # Data Contract
 ## Stability
-This contract freezes at 1.0.0. It is published in 0.8.0, the release candidate, exactly as it will be frozen. Active development has ended, so nothing here is scheduled to change. If work resumes, the rules below say what a later version may and may not do.
+This contract is frozen at 1.0.0. Active development has ended, so nothing here is scheduled to change. If work resumes, the rules below say what a later version may and may not do.
 | Part | Version at 1.0.0 | How it is versioned |
 |---|---|---|
 | Daily dataset, `public/data/daily-burn.json` | The shape in this document | The file is a bare array and carries no version field |

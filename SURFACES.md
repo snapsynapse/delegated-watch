@@ -120,6 +120,8 @@ What the same run could not establish:
 - The OpenAI reader refused to run until an account binding was added to `config/openai-reconciliation.json`, as designed. The check supplied one from outside the repository.
 - goose and Snapdev matched under one convention each. The right convention depends on the provider behind the tool, so another install may need the other.
 
+On 2026-12-31 the Claude Code and Codex readers were also run against fixtures published by someone else: the twelve Claude Code and Codex logs in usagebench 0.2.8 (`github.com/logwright/usagebench`, commit `edfd9c4`), nine cut from real sessions and three synthetic. Tokens, calls, output, cache reads, and cache writes matched on all twelve. One of them, a forked Codex session whose parent is not in the set, is counted in full and marked incomplete, as designed.
+
 To repeat the check on your own machine, run each reader's command from the tables above with `--dry-run` and compare its daily totals with what the tool itself reports.
 
 If you use a surface that is missing here, open an issue naming it. If you have established what it exposes, a pull request that adds the row with its evidence is better still. A row moves to Real data only when this release is run against a real store and matched; a report of that from anyone who uses the surface is welcome.

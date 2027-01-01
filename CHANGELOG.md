@@ -2,6 +2,14 @@
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 `INTENT.md` carries the decision log: why choices were made. This file records what changed.
 ## [Unreleased]
+## [1.0.0] - 2026-12-31
+The final planned release. The readers, the importer, and the dashboard are the same code as 0.8.0, the release candidate.
+### Changed
+- The project status is Inactive: stable, usable, and no longer developed. The README badge, `INTENT.md`, the home page, and `docs/llms.txt` say so together, and the home page's structured data carries it.
+- `DATA_CONTRACT.md` is frozen at 1.0.0, unchanged from the contract published in 0.8.0.
+- `SURFACES.md` records an outside check: the Claude Code and Codex readers matched all twelve of usagebench 0.2.8's published fixtures for those tools on tokens and calls.
+### Removed
+- `.github/FUNDING.yml`. There is no development left to fund.
 ### Added
 - `tests/release-consistency.test.js` holds the release's repeated claims to each other: one version and one date across every version site, a status badge that matches `INTENT.md` and suits the version, the tense of the 1.0.0 freeze, relative links and quoted section pointers that resolve, and no link to the project's domain in a document a reader follows.
 - `npm run eval:served` fails when anything is served under `/.well-known/`, where the withdrawn assistant guide lived.

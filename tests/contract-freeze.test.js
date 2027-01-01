@@ -119,5 +119,5 @@ test("the README's platform statement matches the runtime check, the pinned line
   assert.match(platforms, /\*\*Linux\.\*\* The test suite passes on Ubuntu on both Node lines in CI/);
   assert.match(platforms, /\*\*Windows\.\*\* Untested\. Nothing runs there in CI/);
   assert.match(platforms, /\*\*macOS\.\*\* Supported\./);
-  assert.match(platforms, /data contract in this release is the one that freezes at 1\.0\.0/);
+  assert.match(platforms, /data contract is frozen at 1\.0\.0/);
 });
