@@ -65,8 +65,8 @@ test("the status badge and INTENT.md agree, and the status suits the version", a
     `${pkg.version} is ${major >= 1 ? "a stable" : "a pre-stable"} release, so the status must be one of ${allowed.join(", ")}; found ${declared}`);
 });
 
-// 0.8.0 is the candidate for 1.0.0, and four documents say so in the future
-// tense. This is the list of what has to change with the version, kept where a
+// 0.8.0 was the candidate for 1.0.0, and four documents said so in the future
+// tense. This is the list of what had to change with the version, kept where a
 // half-finished bump fails instead of in a note someone has to remember.
 test("the documents speak of the 1.0.0 freeze in the tense the version allows", async () => {
   const contract = await read("DATA_CONTRACT.md");

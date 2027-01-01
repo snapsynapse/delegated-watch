@@ -403,7 +403,7 @@
 <aside class="status-banner" role="note" aria-label="Project status">
   <div class="container">
     <strong>Development has stopped.</strong>
-    Version {{VERSION}} of <time datetime="{{MODIFIED}}">{{MODIFIED_HUMAN}}</time> is the release candidate for 1.0.0, the final planned release.
+    Version {{VERSION}} of <time datetime="{{MODIFIED}}">{{MODIFIED_HUMAN}}</time> is the final planned release.
     <a href="#record">Why it stopped</a>. This domain is not being renewed.
   </div>
 </aside>
@@ -429,8 +429,8 @@
     <p>Nobody else was using it, so keeping it ready for other people was a promise with no one on the other end. The author still keeps a personal record by the same method, in private.</p>
     <p>It was finished before it was stopped, so that it can be picked up later. The data contract is frozen, every reader is listed with the date it was last checked against a real install, and the roadmap says what was not built and where to start on each item.</p>
     <dl class="facts">
-      <dt>Status</dt><dd>WIP until 1.0.0, then Inactive. Development has stopped.</dd>
-      <dt>Latest release</dt><dd><a href="{{REPO}}/releases" target="_blank" rel="noopener">{{VERSION}}</a>, <time datetime="{{MODIFIED}}">{{MODIFIED_HUMAN}}</time>, the release candidate for 1.0.0</dd>
+      <dt>Status</dt><dd>Inactive: stable, usable, and no longer developed.</dd>
+      <dt>Final release</dt><dd><a href="{{REPO}}/releases" target="_blank" rel="noopener">{{VERSION}}</a>, <time datetime="{{MODIFIED}}">{{MODIFIED_HUMAN}}</time></dd>
       <dt>Code</dt><dd><a href="{{REPO}}" target="_blank" rel="noopener">github.com/snapsynapse/delegated-watch</a>, the standing record</dd>
       <dt>License</dt><dd>MIT. Anyone may fork it and carry on.</dd>
       <dt>Not built</dt><dd><a href="{{REPO}}/blob/main/ROADMAP.md" target="_blank" rel="noopener">ROADMAP.md</a></dd>
@@ -491,7 +491,7 @@
     <h2>Release</h2>
     <p>A chain of receipts, one deterministic importer, one JSON dataset, and one static page that renders it. An extractor reads a provider's own counters and writes a scrubbed receipt; the importer merges receipts under the cutoff, no-decrease, and reconciliation gates; the build bakes the result into a page that opens straight from disk. Nothing calls out to a server at read time.</p>
 
-    <p>Version {{VERSION}} is the release candidate for 1.0.0, the last version planned. It installs and runs as described here. The assistant guide this page used to offer is withdrawn; read the commands yourself before running them.</p>
+    <p>Version {{VERSION}} is the last version planned. It installs and runs as described here. The assistant guide this page used to offer is withdrawn; read the commands yourself before running them.</p>
     <p>Node 24 (the pinned LTS line) or the verified-compatible Node 26 line. The dev server binds to loopback only.</p>
 <pre tabindex="0" role="region" aria-label="Install commands, scrollable"><code>git clone https://github.com/snapsynapse/delegated-watch
 cd delegated-watch

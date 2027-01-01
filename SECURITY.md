@@ -1,6 +1,6 @@
 # Security
 ## Supported versions
-Only the latest release is supported. Development has stopped: the current release is the candidate for the final one, and nothing is scheduled after that. A fix for a serious report is made as time allows, with no timetable. Releases are listed in `CHANGELOG.md`.
+Only the latest release is supported. Development has stopped: the current release is the final planned one, and nothing is scheduled after it. A fix for a serious report is made as time allows, with no timetable. Releases are listed in `CHANGELOG.md`.
 ## Reporting a vulnerability
 Report privately through GitHub's private vulnerability reporting on this repository, not through a public issue: https://github.com/snapsynapse/delegated-watch/security/advisories/new
 If the repository has been archived and GitHub no longer offers that form, reach the maintainer through https://snapsynapse.com/ and say only that you have a security report for this project; send no details until a private channel is agreed.
